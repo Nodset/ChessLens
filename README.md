@@ -74,4 +74,4 @@ You can download ChessLens for free, watch games privately, change the code and 
 
 You need written permission from Liseth Solutions to make money from ChessLens or a derivative, or to use it in a monetised broadcast or recording. That includes ad-supported videos where you earn revenue, sponsored commentary and subscriber-only streams, even if you only use ChessLens for analysis behind the scenes.
 
-Watching a paid broadcast while using ChessLens privately is fine. Third-party components retain their own licences. Earlier releases remain subject to the terms under which they were distributed.
+Watching a paid broadcast while using ChessLens privately is fine. See [Third-party notices](THIRD_PARTY_NOTICES.md) for dependency licences and external services. Earlier releases remain subject to the terms under which they were distributed.
