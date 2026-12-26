@@ -26,8 +26,6 @@ Try **Offline sample** between rounds. Once the green arrow appears, you're read
 
 For a desktop icon, double-click **Create Desktop Shortcut.cmd** once after setup. Keep the project folder in place so the shortcut keeps working.
 
-Upgrading from ChessLens? Keep your existing folder and run **NinthFile.cmd** after updating. The old launcher still works, and NinthFile imports your saved Stockfish path on first launch.
-
 ## Watch
 
 * Click **Live games** in the header to browse standard games already in progress across the latest 60 Lichess broadcasts. Search by player, tournament or opening. Click a pairing to watch it and turn off **Follow Magnus Carlsen**, or press **Esc** to keep watching your current board. The list is a snapshot. Use **Refresh** inside the browser to check again. Delayed broadcasts may show games that have already ended.

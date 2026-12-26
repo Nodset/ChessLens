@@ -213,19 +213,6 @@ ipcMain.on('choose', async () => {
 })
 app.whenReady().then(() => {
   file = path.join(app.getPath('userData'), 'engine-path.txt')
-  // Import only the previous engine selection. Never overwrite a new choice.
-  const legacy = path.join(
-    app.getPath('appData'),
-    'chesslens',
-    'engine-path.txt',
-  )
-  if (!fs.existsSync(file) && fs.existsSync(legacy)) {
-    try {
-      fs.copyFileSync(legacy, file, fs.constants.COPYFILE_EXCL)
-    } catch (error) {
-      console.warn('Could not import the previous Stockfish path', error.code)
-    }
-  }
   win = new BrowserWindow({
     width: 1090,
     height: 850,
