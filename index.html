@@ -7,6 +7,7 @@
       content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
     />
     <title>NinthFile</title>
+    <link rel="icon" href="assets/ninthfile.png" />
     <script src="pieces.js" defer></script>
     <link rel="stylesheet" href="style.css" />
     <script src="broadcast.js" defer></script>
@@ -15,7 +16,14 @@
   </head>
   <body>
     <header>
-      <h1><i>♞</i> Ninth<span>File</span></h1>
+      <h1>
+        <img
+          src="assets/ninthfile.png"
+          alt=""
+          width="36"
+          height="36"
+        />Ninth<span>File</span>
+      </h1>
       <div id="status" role="status">Finding broadcasts…</div>
       <button id="browse" aria-haspopup="dialog">Live games</button>
       <button id="mode" aria-pressed="false" title="Toggle broadcast mode (B)">

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const {
@@ -9,6 +9,10 @@ const {
   timedGame,
   liveGames,
 } = require('./core.cjs')
+
+const windows = require('./windows.cjs')
+const isWindows = process.platform === 'win32'
+if (isWindows) app.setAppUserModelId(windows.appId)
 
 let win,
   engine,
@@ -212,8 +216,21 @@ ipcMain.on('choose', async () => {
   if (!pick.canceled) openEngine(pick.filePaths[0])
 })
 app.whenReady().then(() => {
+  if (isWindows && process.argv.includes('--create-shortcut')) {
+    try {
+      windows.createShortcut(shell, app.getPath('desktop'))
+      app.quit()
+    } catch (error) {
+      dialog.showErrorBox('NinthFile shortcut', error.message)
+      app.exit(1)
+    }
+    return
+  }
   file = path.join(app.getPath('userData'), 'engine-path.txt')
   win = new BrowserWindow({
+    icon: isWindows
+      ? windows.icon
+      : path.join(__dirname, 'assets', 'ninthfile.png'),
     width: 1090,
     height: 850,
     minWidth: 760,
@@ -227,6 +244,15 @@ app.whenReady().then(() => {
       nodeIntegration: false,
     },
   })
+  if (isWindows) {
+    win.setAppDetails({
+      appId: windows.appId,
+      appIconPath: windows.icon,
+      appIconIndex: 0,
+      relaunchCommand: '"' + process.execPath + '" "' + __dirname + '"',
+      relaunchDisplayName: 'NinthFile',
+    })
+  }
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   ipcMain.on('ready', () => {

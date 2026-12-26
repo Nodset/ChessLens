@@ -1,4 +1,4 @@
-# NinthFile
+# <img src="assets/ninthfile.png" width="44" alt="" /> NinthFile
 
 *See beyond the board.*
 
@@ -24,7 +24,7 @@ NinthFile is a read-only Windows viewer for [Lichess Broadcasts](https://lichess
 
 Try **Offline sample** between rounds. Once the green arrow appears, you're ready. Press **B** to hide the controls.
 
-For a desktop icon, double-click **Create Desktop Shortcut.cmd** once after setup. Keep the project folder in place so the shortcut keeps working.
+Double-click **Create Desktop Shortcut.cmd** after setup to create the Windows shortcut or refresh its icon. If a pinned taskbar shortcut still shows Electron, unpin it and pin the new NinthFile shortcut. Keep the project folder in place so the shortcut keeps working.
 
 ## Watch
 

@@ -39,12 +39,10 @@ h1 {
   letter-spacing: -1px;
   gap: 0;
 }
-i {
-  font: 32px Georgia;
+h1 img {
   margin-right: 8px;
 }
 span,
-i,
 #move,
 #status {
   color: var(--mint);

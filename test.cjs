@@ -277,3 +277,41 @@ test('green updates immediately while blue waits for a new confirmed alternative
   report(1, 1, 'e7e5')
   assert.equal(shown.second, undefined)
 })
+
+test('Windows shortcut uses the app icon and only upgrades the same installation', (t) => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const { createShortcut, appId, icon } = require('./windows.cjs')
+  const desktop = fs.mkdtempSync(
+    path.join(require('node:os').tmpdir(), 'ninthfile-'),
+  )
+  t.after(() => fs.rmSync(desktop, { recursive: true, force: true }))
+  const bytes = fs.readFileSync(icon)
+  assert.equal(bytes.readUInt16LE(2), 1)
+  const sizes = Array.from(
+    { length: bytes.readUInt16LE(4) },
+    (_, i) => bytes[6 + i * 16] || 256,
+  )
+  for (const size of [16, 24, 32, 48, 64, 128, 256])
+    assert.ok(sizes.includes(size))
+  let saved
+  const actions = []
+  const shell = {
+    readShortcutLink: () => saved,
+    writeShortcutLink(link, action, options) {
+      actions.push(action)
+      saved = options
+      fs.writeFileSync(link, '')
+      return true
+    },
+  }
+  createShortcut(shell, desktop)
+  assert.equal(saved.icon, icon)
+  assert.equal(saved.appUserModelId, appId)
+  delete saved.icon
+  createShortcut(shell, desktop)
+  assert.equal(saved.icon, icon)
+  saved.target = path.join(desktop, 'other.exe')
+  assert.throws(() => createShortcut(shell, desktop), /different/)
+  assert.deepEqual(actions, ['create', 'update'])
+})
