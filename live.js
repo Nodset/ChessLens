@@ -1,18 +1,11 @@
 // Browse snapshots independently of the round streaming to the board.
-{
+;(() => {
   const dialog = $('live'),
     results = $('liveResults'),
     search = $('searchLive')
   let generation = 0
   const normalize = (value) =>
     value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  function element(tag, text, style) {
-    const node = document.createElement(tag)
-    node.textContent = text
-    node.className = style
-    return node
-  }
-
   function openGame(list, tour, round, id) {
     dialog.close()
     tours = list
@@ -29,15 +22,15 @@
   }
 
   function gameRow(g, select) {
-    const row = element('button', '', 'liveGame')
+    const row = element('button', 'liveGame')
     for (const [side, name, rating] of [
       ['White', g.white, g.wr],
       ['Black', g.black, g.br],
     ]) {
-      const player = element('div', '', side)
+      const player = element('div', side)
       player.append(
-        element('b', name, 'name'),
-        element('small', rating || '', 'rating'),
+        element('b', 'name', name),
+        element('small', 'rating', rating || ''),
       )
       row.append(player)
     }
@@ -45,8 +38,8 @@
       .filter(Boolean)
       .join(' · ')
     row.append(
-      element('small', detail, 'detail'),
-      element('span', 'Watch →', 'action'),
+      element('small', 'detail', detail),
+      element('span', 'action', 'Watch →'),
     )
     row.title = g.white + ' – ' + g.black + ' · ' + detail
     row.onclick = select
@@ -114,7 +107,7 @@
         if (!snapshot.length) continue
         const title = tour.name + ' · ' + round.name
         const section = document.createElement('section')
-        section.append(element('h3', title, 'event'))
+        section.append(element('h3', 'event', title))
         const rows = snapshot.map((g) => {
           const node = gameRow(g, () => openGame(list, tour, round, g.id))
           section.append(node)
@@ -150,4 +143,4 @@
     results.replaceChildren()
     search.oninput = null
   }
-}
+})()

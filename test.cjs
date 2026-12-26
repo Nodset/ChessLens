@@ -233,3 +233,12 @@ test('live browser excludes completed, unstarted and nonstandard games', async (
   )
   assert.deepEqual(await liveGames(''), [])
 })
+
+test('loading the live browser preserves the player panel renderer', () => {
+  const { readFileSync } = require('node:fs')
+  const { runInNewContext } = require('node:vm')
+  const element = () => {}
+  const context = { element, $: () => ({}) }
+  runInNewContext(readFileSync(require.resolve('./live.js'), 'utf8'), context)
+  assert.equal(context.element, element)
+})
