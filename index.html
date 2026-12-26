@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+    />
+    <title>ChessLens</title>
+    <script src="pieces.js" defer></script>
+    <link rel="stylesheet" href="style.css" />
+    <script src="broadcast.js" defer></script>
+    <script src="viewer.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1><i>♞</i> Chess<span>Lens</span></h1>
+      <div id="status" role="status">Finding broadcasts…</div>
+      <button id="mode" aria-pressed="false" title="Toggle broadcast mode (B)">
+        Broadcast mode
+      </button>
+    </header>
+    <main>
+      <section>
+        <div class="player" id="top"></div>
+        <div class="playing">
+          <div id="balance" role="img" aria-label="Awaiting evaluation">
+            <div id="whiteBar"></div>
+            <div id="blackBar"></div>
+          </div>
+          <div id="board">
+            <div id="squares"></div>
+            <svg viewBox="0 0 800 800" aria-hidden="true">
+              <g id="alternative" fill="#62daff" visibility="hidden">
+                <path
+                  id="dots"
+                  fill="none"
+                  stroke="#62daff"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                  stroke-dasharray="1 18"
+                />
+                <path id="secondTip" />
+              </g>
+              <path id="arrow" fill="#00ec93" visibility="hidden" />
+            </svg>
+          </div>
+        </div>
+        <div class="player" id="bottom"></div>
+      </section>
+      <aside>
+        <div class="row">
+          <button id="collapse" aria-expanded="true" aria-controls="settings">
+            Broadcast ▾
+          </button>
+          <button id="refresh">Refresh</button>
+        </div>
+        <div id="settings">
+          <select id="tour" aria-label="Tournament"></select>
+          <select id="round" aria-label="Round"></select>
+          <form>
+            <input
+              id="link"
+              placeholder="Paste round or game link"
+              aria-label="Lichess broadcast link"
+            /><button class="primary">Watch</button>
+          </form>
+          <div id="note" role="alert"></div>
+          <label
+            ><input type="checkbox" id="follow" checked /> Follow Magnus
+            Carlsen</label
+          >
+        </div>
+        <select id="game" aria-label="Game"></select>
+        <div class="row">
+          <button id="flip">⇅ Flip board</button
+          ><button id="demo">Offline sample</button>
+        </div>
+        <hr />
+        <div class="row">
+          <h2>Analysis</h2>
+          <button id="choose">Select Stockfish</button>
+        </div>
+        <div id="engine">Select your local Stockfish executable</div>
+        <div class="stats">
+          <div>Best<b id="move">—</b></div>
+          <div>Second<b id="second">—</b></div>
+          <div>White eval<b id="eval">—</b></div>
+          <div>Depth<b id="depth">—</b></div>
+        </div>
+        <div id="opening"></div>
+        <section id="tracker" hidden>
+          <div class="row">
+            <h2>Move tracker</h2>
+            <small id="progress"></small>
+          </div>
+          <div class="columns">
+            <div>Played</div>
+            <div>Best</div>
+            <div>Grade</div>
+          </div>
+          <div
+            id="history"
+            tabindex="0"
+            aria-label="Move history, newest first"
+          ></div>
+          <div class="legend">● Live arrow · ○ Later review</div>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>

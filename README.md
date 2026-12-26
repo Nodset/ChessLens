@@ -1,0 +1,77 @@
+# ChessLens
+
+**ChatGPT built ChessLens for me. It’s 100% vibe coded.**
+
+I wanted to watch Magnus play in the World Rapid & Blitz Championship and be able to glance at a board alongside the broadcast and see what Stockfish would play next.
+
+That was the entire plan. A live board and a green arrow.
+
+I described what I wanted, tested each version on my Windows PC while watching the games, and kept coming back with “one more thing”. ChatGPT wrote all the code. Somewhere along the way, that one green arrow turned into two arrows, live clocks, an evaluation bar and a move tracker. 😅
+
+If you’ve ever wanted something like this too, that’s why I’m sharing it. I want everyone to be able to download ChessLens, enjoy it, change it and share their own versions for free. My one ask is that you don’t make money from the software or anything you build from its code. You can even uncheck **Follow Magnus Carlsen**, although I can’t imagine why you’d want to.
+
+ChessLens is a read-only Windows viewer for [Lichess Broadcasts](https://lichess.org/broadcast). The moves come from the broadcast and the analysis runs on your own computer. You can't play moves through ChessLens.
+
+## Get started
+
+1. Install [Node.js](https://nodejs.org/en/download) 24 or newer with npm.
+2. Download and extract [Stockfish](https://stockfishchess.org/download/) for your CPU.
+3. [Download ChessLens as a ZIP](https://github.com/Nodset/ChessLens/archive/refs/heads/main.zip) and extract it, or clone this repository.
+4. Double-click **ChessLens.cmd**. The first launch needs internet access to install dependencies and download Electron.
+5. Click **Select Stockfish** and choose the extracted Stockfish executable. ChessLens remembers the path for next time.
+
+Try **Offline sample** between rounds. Once the green arrow appears, you're ready. Press **B** to hide the controls.
+
+For a desktop icon, double-click **Create Desktop Shortcut.cmd** once after setup. Keep the project folder in place so the shortcut keeps working.
+
+## Watch
+
+* **Offline sample** shows a Ruy Lopez position for checking the engine between rounds. A green arrow and rising search depth indicate that it works. **Refresh** returns to broadcasts.
+* The viewer prefers the 2026 World Rapid & Blitz Open top boards. Choose a broadcast and round, or paste a Lichess round or game link and click **Watch**. Example round ID for a completed game is `nY5Oc6z5`. A tournament overview link alone is insufficient.
+* **Follow Magnus Carlsen** looks for his FIDE ID within the selected board group and checks for round changes every two minutes in the tournament picker. Switch groups manually if he moves outside that group or changes events. A pasted link stays on its specified round. Selecting a game manually disables following.
+* The active clock counts down locally between moves. Each new move or clock correction resynchronizes the estimate. A delayed feed or joining mid-turn can make it inaccurate. Zero does not declare a loss. When disconnected or finished the viewer shows the last reported times. Waiting for games means the round has not delivered any named boards yet. Lichess rate limits can require a minute before retrying.
+* The engine uses two threads and 128 MiB of hash. Scores are from White's perspective, in pawns or signed mate distance. Analysis stops when the game ends. Close the app to stop the engine.
+
+## Broadcast mode
+
+Use **Broadcast mode** or press **B** to hide the sidebar. **Show controls**, **B** or **Esc** returns to the detailed view. **F** flips the board. Keyboard shortcuts are inactive while editing or selecting a broadcast.
+
+White always fills from the left and Black from the right. The bar uses a nonlinear scale with a fixed centre marker. The number is Stockfish's evaluation in pawns from White's perspective. Positive favours White and negative favours Black. M3 means the indicated side can force mate in three. A dash means no current evaluation. Once the game ends the bar shows the result.
+
+The badge beside each player describes their latest move. Changes are in pawns from that player's perspective, so a negative number means the player lost ground. Exact matches and mate scores omit the change. While waiting for a grade, the badge shows the move itself. The strips show up to 24 moves per player, read left to right and then top to bottom. On wide screens the expanded layout places both players on the left and controls on the right. Broadcast mode puts White on the left and Black on the right, matching the evaluation bar even after flipping. The running clock turns red under 30 seconds. Hover a segment for the move, grade, engine pick and evaluation. Dark grey segments are ungraded.
+
+## Reading the arrows
+
+The solid green arrow is Stockfish's first choice. The thinner dotted blue arrow is the second choice for the same side at the same search depth. When the paths coincide the dotted arrow shifts slightly within its squares. The second arrow is hidden until the engine supplies an alternative. Hover over **Second** for its evaluation. Only the first choice counts as a live match in the tracker.
+
+The live engine uses MultiPV 2. Searching two lines can reduce depth in a given time. Background move review still uses one line.
+
+## Move tracker
+
+The latest move appears first. Collapse **Broadcast** for more space. Each row shows the played move, Stockfish's pick in the same notation and a grade. Hover for evaluations from White's perspective.
+
+* **●** marks the last live arrow before the move. **○** marks a later engine review, including moves played before you opened the game. An exact match earns **Best**. A dash means there isn't enough information yet.
+* Alternatives receive an estimate from **Excellent** through **Good**, **Inaccuracy**, **Mistake** and **Blunder**. A separate Stockfish process reviews positions newest first with one thread, 32 MiB of hash and a limit of depth 13 or 500 ms per position, whichever comes first. It can finish reviewing after play ends.
+* For a White evaluation of x pawns the review uses a 0–100 scale of 100 / (1 + exp(−0.4x)), with forced mates at either extreme. Loss for the moving side is graded at 2, 5, 10 and 20 points. This softens differences in already decisive positions. These are ChessLens estimates. Deeper analysis may disagree.
+* Switching games resets the review. The tracker is held in memory. No extra dependencies or online analysis service are required.
+
+## Development
+
+Run `npm.cmd test` for offline tests. The Electron main process handles the Lichess stream and UCI subprocess. The sandboxed renderer receives game summaries, the selected position and engine updates via the preload bridge. The board draws its own SVG pieces from `pieces.js`. [chess.js](https://github.com/jhlywa/chess.js) parses PGNs and generates move histories.
+
+For manual setup, open PowerShell in the project folder and run
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+## Licence
+
+[ChessLens Free Sharing Licence 1.0](LICENSE) · Liseth Solutions
+
+You can download ChessLens for free, watch games privately, change the code and share your own versions for free under the same terms. You can also show it in free, non-monetised streams and videos.
+
+You need written permission from Liseth Solutions to make money from ChessLens or a derivative, or to use it in a monetised broadcast or recording. That includes ad-supported videos where you earn revenue, sponsored commentary and subscriber-only streams, even if you only use ChessLens for analysis behind the scenes.
+
+Watching a paid broadcast while using ChessLens privately is fine. Third-party components retain their own licences. Earlier releases remain subject to the terms under which they were distributed.

@@ -1,0 +1,218 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { records, position, summary, Engine } = require('./core.cjs')
+const pgn =
+  '[White "Example"]\n[Black "Carlsen, Magnus"]\n[BlackFideId "1503014"]\n[GameURL "https://lichess.org/broadcast/t/r/nY5Oc6z5/eXHDCSxo"]\n[Result "*"]\n\n1. e4 { [%eval 0.1] } { Book } { [%clk 0:12:39] } e5 { [%clk 0:11:29] } *'
+test('stream survives arbitrary splits and keepalive lines', async () => {
+  for (const sep of ['\n', '\r\n']) {
+    const input = ('\n' + pgn + '\n\n\n' + pgn + '\n\n').replaceAll('\n', sep)
+    const output = await Array.fromAsync(records([...input]))
+    assert.equal(output.length, 2)
+    for (const item of output) {
+      assert.equal(summary(item).id, 'eXHDCSxo')
+      assert.ok(summary(item).magnus)
+      const board = position(item)
+      assert.equal(board.command, 'position startpos moves e2e4 e7e5')
+      assert.deepEqual(board.clocks, { w: '12:39', b: '11:29' })
+    }
+  }
+})
+test('checkmate and adjudication both end analysis', () => {
+  assert.ok(position('[Result "*"]\n\n1. f3 e5 2. g4 Qh4# *').finished)
+  assert.ok(position('[Result "1-0"]\n\n1. e4 1-0').finished)
+})
+test('castling produces correct UCI coordinates', () => {
+  assert.equal(
+    position(
+      '[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O *',
+    ).last,
+    'e1g1',
+  )
+})
+test('discard old engine lines and coalesce rapid updates', () => {
+  const writes = [],
+    out = []
+  const e = Object.assign(Object.create(Engine.prototype), {
+    ready: true,
+    write: (s) => writes.push(s),
+    send: (s) => out.push(s),
+  })
+  for (const key of [1, 2, 3])
+    e.search({ command: 'position ' + key, key, turn: 'b' })
+  const info = 'info depth 10 score cp 58 nodes 200 pv a2a1q h1h2'
+  e.line(info)
+  assert.equal(out.length, 0)
+  e.line('bestmove e2e4')
+  e.line(info)
+  assert.deepEqual(writes, [
+    'position 1\ngo infinite',
+    'stop',
+    'position 3\ngo infinite',
+  ])
+  assert.deepEqual(out, [
+    { key: 3, move: 'a2a1q', depth: '10', score: '-0.58' },
+  ])
+})
+
+const { Tracker, grade } = require('./tracker.cjs')
+test('quality measures the loss for the mover and handles mate and large leads', () => {
+  assert.equal(grade('w', '+0.10', '-0.01'), 'Excellent')
+  assert.equal(grade('b', '0.00', '+0.30'), 'Good')
+  assert.equal(grade('b', '0.00', '+0.80'), 'Inaccuracy')
+  assert.equal(grade('w', '0.00', '-1.50'), 'Mistake')
+  assert.equal(grade('b', '+0.10', '+3.00'), 'Blunder')
+  assert.equal(grade('w', '+10.00', '+8.00'), 'Good')
+  assert.equal(grade('w', 'M4', '0.00'), 'Blunder')
+  assert.equal(grade('b', 'M-5', 'M-3'), 'Excellent')
+  assert.equal(grade('b', null, 'M1'), null)
+})
+function game(key, moves, id = 'a') {
+  return { ...position('[Result "*"]\n\n' + moves + ' *'), key, id }
+}
+test('save live arrow only for the immediate reply, handle corrected PGN and game changes', () => {
+  let rows
+  const tracker = new Tracker((data) => (rows = data.rows))
+  tracker.update(game(1, '1. e4'))
+  tracker.observe({ key: 1, move: 'e7e5' })
+  tracker.observe({ key: 0, move: 'd7d5' })
+  tracker.update(game(2, '1. e4 e5 2. Nf3'))
+  assert.equal(rows[1].quality, 'Best')
+  assert.equal(rows[1].best, 'e5')
+  assert.equal(rows[2].live, false)
+  tracker.update(game(3, '1. e4 c5'))
+  assert.equal(rows[1].quality, null)
+  tracker.update(game(4, '1. d4', 'b'))
+  assert.equal(rows[0].live, false)
+})
+test('review backwards, ignore a stale job and grade a finished game', () => {
+  let rows, job
+  const tracker = new Tracker((data) => (rows = data.rows))
+  tracker.engine = { search: (j) => (job = j) }
+  tracker.update(game(1, '1. e4'))
+  const stale = job
+  tracker.update(game(2, '1. f3 e5 2. g4 Qh4#', 'b'))
+  stale.complete({ score: '-2.0', move: 'e7e5' })
+  assert.equal(tracker.scores[1], undefined)
+  assert.equal(job.turn, 'b')
+  job.complete({ score: 'M-1', move: 'd8h4' })
+  assert.equal(rows[3].quality, 'Best')
+  assert.equal(rows[3].best, 'Qh4#')
+  job.complete({ score: '0.00', move: 'e2e4' })
+  assert.equal(rows[2].quality, 'Blunder')
+})
+
+const { advantage, moveDelta, recentMoves } = require('./broadcast.js')
+test('evaluation is anchored to White, including forced mate and final results', () => {
+  assert.deepEqual(advantage('0.00'), [50, 'White  0.00', '0.00  Black'])
+  assert.equal(advantage(null)[0], 50)
+  assert.ok(advantage('+1.00')[0] > 50)
+  assert.equal(advantage('+1.00')[0] + advantage('-1.00')[0], 100)
+  assert.deepEqual(advantage('M-3'), [2, '', 'M3  Black'])
+  assert.deepEqual(advantage('M4'), [98, 'White  M4', ''])
+  assert.equal(advantage('+1', '0-1')[0], 0)
+  assert.equal(advantage('-3', '1/2-1/2')[0], 50)
+})
+test('player strips keep the latest 24 moves each and deltas face the mover', () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ({
+    color: i % 2 ? 'b' : 'w',
+    number: 1 + Math.floor(i / 2),
+  }))
+  const white = recentMoves(rows, 'w')
+  assert.equal(white.length, 24)
+  assert.equal(white[0].number, 7)
+  assert.equal(recentMoves(rows, 'b').at(-1).color, 'b')
+  const row = {
+    before: '-0.50',
+    after: '+0.25',
+    color: 'b',
+    quality: 'Inaccuracy',
+  }
+  assert.equal(moveDelta(row), '−0.75')
+  assert.equal(moveDelta({ ...row, color: 'w' }), '+0.75')
+  assert.equal(moveDelta({ ...row, after: 'M2' }), '')
+})
+
+const { clockText, clockState } = require('./broadcast.js')
+const { timedGame } = require('./core.cjs')
+test('only the player on move counts down, from elapsed time, never below zero', () => {
+  const board = { ...position(pgn), receivedAt: 1000 }
+  assert.deepEqual(clockState(board, 'w', true, 4450), {
+    running: true,
+    text: '12:36',
+  })
+  assert.deepEqual(clockState(board, 'b', true, 4450), {
+    running: false,
+    text: '11:29',
+  })
+  assert.equal(clockState(board, 'w', true, 990000).text, '00:00')
+  assert.equal(clockState(board, 'w', false, 4450).text, '12:39')
+  assert.equal(
+    clockState({ ...board, finished: true }, 'w', true, 4450).text,
+    '12:39',
+  )
+  assert.equal(clockText('1:00:03', 4000), '59:59')
+  assert.equal(clockText('0:00:01.5', 600), '00:01')
+  assert.equal(clockText(undefined), '–:––')
+})
+test('new moves and corrections re-anchor the timer, duplicate PGNs and eval changes do not', () => {
+  const original = timedGame(pgn, null, 1000)
+  assert.equal(
+    timedGame(pgn.replace('eval 0.1', 'eval 0.4'), original, 9000).receivedAt,
+    1000,
+  )
+  assert.equal(
+    timedGame(pgn.replace('11:29', '11:22'), original, 9000).receivedAt,
+    9000,
+  )
+  const next = timedGame(
+    pgn.replace(/\*$/, '2. Nf3 { [%clk 0:12:41] } *'),
+    original,
+    9000,
+  )
+  assert.equal(next.receivedAt, 9000)
+  const board = { ...position(next.pgn), receivedAt: next.receivedAt }
+  assert.equal(clockState(board, 'w', true, 12000).text, '12:41')
+  assert.equal(clockState(board, 'b', true, 12000).text, '11:26')
+})
+
+test('MultiPV keeps the top line for grading and pairs only matching depths and positions', () => {
+  const out = [],
+    writes = []
+  const e = Object.assign(Object.create(Engine.prototype), {
+    ready: true,
+    write: (s) => writes.push(s),
+    send: (d) => out.push(d),
+  })
+  e.line('uciok')
+  assert.match(writes[0], /MultiPV value 2/)
+  const first = 'info depth 13 multipv 1 score cp 42 pv e2e4 e7e5'
+  const second = 'info depth 13 multipv 2 score cp 18 pv d2d4 d7d5'
+  e.search({ key: 1, turn: 'w', command: 'position startpos' })
+  e.line(first)
+  e.line(second.replace('13', '12'))
+  assert.equal(out.length, 1)
+  e.line(second)
+  assert.equal(out.at(-1).move, 'e2e4')
+  assert.equal(out.at(-1).second.move, 'd2d4')
+  e.search({ key: 2, turn: 'b', command: 'position startpos moves e2e4' })
+  e.line('bestmove e2e4')
+  e.line(second)
+  assert.equal(out.length, 2)
+  e.line('info depth 13 multipv 1 score cp 7 pv c7c5')
+  assert.equal(out.at(-1).second, undefined)
+  assert.equal(out.at(-1).score, '-0.07')
+})
+test('pointed arrows reach adjacent squares and separate overlapping alternatives', () => {
+  const { arrowGeometry } = require('./broadcast.js')
+  const center = (s) => [
+    (s.charCodeAt(0) - 97) * 100 + 50,
+    (8 - Number(s[1])) * 100 + 50,
+  ]
+  const main = arrowGeometry('e2e3', center)
+  assert.match(main.path, /L100 0/)
+  const alt = arrowGeometry('e2e4', center, main)
+  assert.match(alt.transform, /translate\(0 27\)/)
+  assert.match(alt.path, /L200 0/)
+  const opposite = arrowGeometry('e2e3', (s) => center(s).map((n) => 800 - n))
+  assert.match(opposite.transform, /rotate\(90\)/)
+})

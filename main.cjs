@@ -1,0 +1,211 @@
+const { app, BrowserWindow, dialog, ipcMain } = require('electron')
+const path = require('node:path')
+const fs = require('node:fs')
+const { Engine, records, position, summary, timedGame } = require('./core.cjs')
+
+let win,
+  engine,
+  current,
+  connection,
+  selected,
+  file,
+  retry,
+  revision = 0,
+  cooldown = 0
+const games = new Map()
+const emit = (data) => {
+  if (win && !win.isDestroyed()) win.webContents.send('update', data)
+}
+const { Tracker } = require('./tracker.cjs')
+const tracker = new Tracker((review) => emit({ review }))
+function openEngine(exe) {
+  engine?.close()
+  emit({ engine: { name: 'Starting…' } })
+  engine = new Engine(exe, (engine) => {
+    tracker.observe(engine)
+    if (engine.name) {
+      tracker.open(exe)
+      try {
+        fs.writeFileSync(file, exe)
+      } catch {}
+    }
+    emit({ engine })
+  })
+  engine.search(current?.finished ? null : current)
+}
+function show(id) {
+  if (!games.has(id)) return
+  selected = id
+  try {
+    const { pgn, receivedAt } = games.get(id)
+    const next = { ...position(pgn), receivedAt }
+    const changed =
+      next.command !== current?.command ||
+      id !== current?.id ||
+      next.finished !== current?.finished
+    current = { ...next, id, key: changed ? ++revision : revision }
+    const { moves, start, command, ...display } = current
+    emit({ board: display })
+    tracker.update(current)
+    if (changed) engine?.search(next.finished ? null : current)
+  } catch {
+    tracker.clear()
+    current = null
+    engine?.search(null)
+    emit({ invalid: 'Cannot read this position. Try another standard game.' })
+  }
+}
+function reset() {
+  clearTimeout(retry)
+  connection?.abort()
+  connection = null
+  selected = current = null
+  games.clear()
+  tracker.clear()
+  engine?.search(null)
+  emit({ reset: true })
+}
+function add(pgn) {
+  const info = summary(pgn)
+  if (!info.white || !info.black) return
+  games.set(info.id, timedGame(pgn, games.get(info.id), Date.now()))
+  emit({ game: info })
+  if (selected === info.id) show(selected)
+}
+async function request(endpoint, signal) {
+  if (Date.now() < cooldown) throw Error('Lichess rate limit. Wait one minute.')
+  const response = await fetch('https://lichess.org/api/' + endpoint, {
+    signal,
+    headers: { 'User-Agent': 'ChessLens/0.1 (github.com/Nodset/ChessLens)' },
+  })
+  if (response.status === 429) {
+    cooldown = Date.now() + 61000
+    throw Error('Lichess rate limit. Wait one minute.')
+  }
+  if (!response.ok) throw Error('Lichess HTTP ' + response.status)
+  return response
+}
+async function stream(id) {
+  const controller = (connection = new AbortController())
+  const { signal } = controller
+  let watchdog
+  const arm = () => {
+    clearTimeout(watchdog)
+    watchdog = setTimeout(() => controller.abort(), 90000)
+  }
+  arm()
+  let message = 'Stream ended'
+  try {
+    emit({ status: 'Connecting…' })
+    const res = await request('stream/broadcast/round/' + id + '.pgn', signal)
+    async function* chunks() {
+      for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {
+        arm()
+        yield chunk
+      }
+    }
+    emit({ status: 'Waiting for games…' })
+    let received = false
+    for await (const pgn of records(chunks())) {
+      if (signal.aborted) break
+      add(pgn)
+      if (!received && games.size) {
+        received = true
+        emit({ status: 'Connected', connected: true })
+      }
+    }
+  } catch (e) {
+    message = signal.aborted ? 'Stream timed out' : e.message
+  } finally {
+    clearTimeout(watchdog)
+  }
+  if (controller !== connection) return
+  if (
+    games.size &&
+    [...games.values()].every((p) =>
+      ['1-0', '0-1', '1/2-1/2'].includes(summary(p.pgn).result),
+    )
+  ) {
+    emit({ status: 'Round complete' })
+    return
+  }
+  const wait = Math.max(cooldown - Date.now(), 10000)
+  emit({ status: message + ' · retry in ' + Math.ceil(wait / 1000) + 's' })
+  retry = setTimeout(() => stream(id), wait)
+}
+ipcMain.handle('list', async () => {
+  try {
+    const res = await request('broadcast?nb=60', AbortSignal.timeout(20000))
+    return (await res.text())
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => {
+        const { tour, rounds } = JSON.parse(line)
+        return { name: tour.name, id: tour.id, rounds }
+      })
+      .filter((t) => t.rounds?.length)
+  } catch (e) {
+    return { error: e.message }
+  }
+})
+ipcMain.on('watch', (_, id) => {
+  if (!/^[A-Za-z0-9]{8}$/.test(id)) return
+  reset()
+  stream(id)
+})
+ipcMain.on('select', (_, id) => show(id))
+ipcMain.on('demo', () => {
+  reset()
+  add(
+    '[White "White"]\n[Black "Black"]\n[Result "*"]\n[Opening "Ruy Lopez"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *',
+  )
+  show(games.keys().next().value)
+  emit({ status: 'Offline sample' })
+})
+ipcMain.on('choose', async () => {
+  const pick = await dialog.showOpenDialog(win, {
+    title: 'Select a trusted Stockfish executable',
+    properties: ['openFile'],
+    filters:
+      process.platform === 'win32'
+        ? [{ name: 'Stockfish', extensions: ['exe'] }]
+        : [],
+  })
+  if (!pick.canceled) openEngine(pick.filePaths[0])
+})
+app.whenReady().then(() => {
+  file = path.join(app.getPath('userData'), 'engine-path.txt')
+  win = new BrowserWindow({
+    width: 1090,
+    height: 850,
+    minWidth: 760,
+    minHeight: 620,
+    backgroundColor: '#10171b',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  ipcMain.on('ready', () => {
+    reset()
+    connection = null
+    tracker.engine?.close()
+    tracker.engine = null
+    engine?.close()
+    engine = null
+    if (fs.existsSync(file)) openEngine(fs.readFileSync(file, 'utf8'))
+  })
+  win.loadFile('index.html')
+})
+app.on('window-all-closed', () => app.quit())
+app.on('before-quit', () => {
+  tracker.engine?.close()
+  reset()
+  connection = null
+  engine?.close()
+})

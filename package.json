@@ -1,0 +1,11 @@
+{
+  "name": "chesslens",
+  "version": "0.2.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "main": "main.cjs",
+  "engines": { "node": ">=22.12" },
+  "scripts": { "start": "electron .", "test": "node --test test.cjs" },
+  "dependencies": { "chess.js": "1.4.0" },
+  "devDependencies": { "electron": "45.8.2" }
+}
