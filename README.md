@@ -8,6 +8,8 @@ I wanted to watch Magnus play in the World Rapid & Blitz Championship and be abl
 
 That was the entire plan. A live board and a green arrow.
 
+![NinthFile showing live clocks, Stockfish arrows, the evaluation bar and the move tracker](docs/analysis.webp)
+
 I described what I wanted, tested each version on my Windows PC while watching the games, and kept coming back with “one more thing”. ChatGPT wrote all the code. Somewhere along the way, that one green arrow turned into two arrows, live clocks, an evaluation bar and a move tracker. 😅
 
 If you’ve ever wanted something like this too, that’s why I’m sharing it. I want everyone to be able to download NinthFile, enjoy it, change it and share their own versions for free. My one ask is that you don’t make money from the software or anything you build from its code. You can even uncheck **Follow Magnus Carlsen**, although I can’t imagine why you’d want to.
@@ -38,6 +40,8 @@ Double-click **Create Desktop Shortcut.cmd** after setup to create the Windows s
 ## Broadcast mode
 
 Use **Broadcast mode** or press **B** to hide the sidebar. **Show controls**, **B** or **Esc** returns to the detailed view. **F** flips the board. Keyboard shortcuts are inactive while editing or selecting a broadcast.
+
+![Broadcast mode with the board between two player panels showing clocks and recent move grades](docs/broadcast.webp)
 
 White always fills from the left and Black from the right. The bar uses a nonlinear scale with a fixed centre marker. The number is Stockfish's evaluation in pawns from White's perspective. Positive favours White and negative favours Black. M3 means the indicated side can force mate in three. A dash means no current evaluation. Once the game ends the bar shows the result.
 
