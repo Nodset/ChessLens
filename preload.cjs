@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('lens', {
   ready: () => ipcRenderer.send('ready'),
   list: () => ipcRenderer.invoke('list'),
+  snapshot: (id) => ipcRenderer.invoke('snapshot', id),
+  cancelSnapshot: () => ipcRenderer.send('cancel-snapshot'),
   watch: (id) => ipcRenderer.send('watch', id),
   select: (id) => ipcRenderer.send('select', id),
   choose: () => ipcRenderer.send('choose'),

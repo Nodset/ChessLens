@@ -11,11 +11,13 @@
     <link rel="stylesheet" href="style.css" />
     <script src="broadcast.js" defer></script>
     <script src="viewer.js" defer></script>
+    <script src="live.js" defer></script>
   </head>
   <body>
     <header>
       <h1><i>♞</i> Chess<span>Lens</span></h1>
       <div id="status" role="status">Finding broadcasts…</div>
+      <button id="browse" aria-haspopup="dialog">Live games</button>
       <button id="mode" aria-pressed="false" title="Toggle broadcast mode (B)">
         Broadcast mode
       </button>
@@ -108,5 +110,21 @@
         </section>
       </aside>
     </main>
+    <dialog id="live" aria-labelledby="liveTitle">
+      <div class="row">
+        <h2 id="liveTitle">Live games</h2>
+        <button id="reloadLive">Refresh</button>
+        <button id="closeLive" aria-label="Close live games">✕</button>
+      </div>
+      <input
+        id="searchLive"
+        type="search"
+        placeholder="Search by player, tournament or opening"
+        aria-label="Search live games"
+        autofocus
+      />
+      <div id="liveCount" role="status"></div>
+      <div id="liveResults"></div>
+    </dialog>
   </body>
 </html>

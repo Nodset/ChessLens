@@ -1,7 +1,14 @@
 const { app, BrowserWindow, dialog, ipcMain } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
-const { Engine, records, position, summary, timedGame } = require('./core.cjs')
+const {
+  Engine,
+  records,
+  position,
+  summary,
+  timedGame,
+  liveGames,
+} = require('./core.cjs')
 
 let win,
   engine,
@@ -133,11 +140,12 @@ async function stream(id) {
   emit({ status: message + ' · retry in ' + Math.ceil(wait / 1000) + 's' })
   retry = setTimeout(() => stream(id), wait)
 }
-ipcMain.handle('list', async () => {
+async function listTours() {
   try {
     const res = await request('broadcast?nb=60', AbortSignal.timeout(20000))
-    return (await res.text())
-      .trim()
+    const body = (await res.text()).trim()
+    if (!body) return []
+    return body
       .split(/\r?\n/)
       .map((line) => {
         const { tour, rounds } = JSON.parse(line)
@@ -146,6 +154,34 @@ ipcMain.handle('list', async () => {
       .filter((t) => t.rounds?.length)
   } catch (e) {
     return { error: e.message }
+  }
+}
+let listing
+ipcMain.handle('list', () => {
+  listing ??= listTours().finally(() => {
+    listing = null
+  })
+  return listing
+})
+
+let snapshot
+ipcMain.on('cancel-snapshot', () => snapshot?.abort())
+ipcMain.handle('snapshot', async (_, id) => {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]{8}$/.test(id))
+    return { error: 'Invalid round' }
+  snapshot?.abort()
+  const controller = (snapshot = new AbortController())
+  try {
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(15000),
+    ])
+    const response = await request('broadcast/round/' + id + '.pgn', signal)
+    return await liveGames(await response.text())
+  } catch (e) {
+    return { error: e.message, limited: Date.now() < cooldown }
+  } finally {
+    if (snapshot === controller) snapshot = null
   }
 })
 ipcMain.on('watch', (_, id) => {

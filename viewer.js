@@ -132,6 +132,7 @@ $('mode').onclick = () =>
   setMode(!document.body.classList.contains('broadcast'))
 document.addEventListener('keydown', (e) => {
   if (
+    $('live').open ||
     e.ctrlKey ||
     e.altKey ||
     e.metaKey ||
@@ -458,6 +459,12 @@ $('refresh').onclick = () => {
 api.ready()
 refresh(true)
 setInterval(() => {
-  if (!sample && $('follow').checked && $('tour').value && !$('link').value)
+  if (
+    !$('live').open &&
+    !sample &&
+    $('follow').checked &&
+    $('tour').value &&
+    !$('link').value
+  )
     refresh(true)
 }, 120000)

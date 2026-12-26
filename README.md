@@ -26,6 +26,7 @@ For a desktop icon, double-click **Create Desktop Shortcut.cmd** once after setu
 
 ## Watch
 
+* Click **Live games** in the header to browse standard games already in progress across the latest 60 Lichess broadcasts. Search by player, tournament or opening. Click a pairing to watch it and turn off **Follow Magnus Carlsen**, or press **Esc** to keep watching your current board. The list is a snapshot. Use **Refresh** inside the browser to check again. Delayed broadcasts may show games that have already ended.
 * **Offline sample** shows a Ruy Lopez position for checking the engine between rounds. A green arrow and rising search depth indicate that it works. **Refresh** returns to broadcasts.
 * The viewer prefers the 2026 World Rapid & Blitz Open top boards. Choose a broadcast and round, or paste a Lichess round or game link and click **Watch**. Example round ID for a completed game is `nY5Oc6z5`. A tournament overview link alone is insufficient.
 * **Follow Magnus Carlsen** looks for his FIDE ID within the selected board group and checks for round changes every two minutes in the tournament picker. Switch groups manually if he moves outside that group or changes events. A pasted link stays on its specified round. Selecting a game manually disables following.

@@ -25,10 +25,14 @@ async function* records(chunks) {
   if (header && buffer.trim()) yield header + '\n\n' + buffer.trim()
 }
 
-function summary(pgn) {
-  const h = Object.fromEntries(
+function headers(pgn) {
+  return Object.fromEntries(
     [...pgn.matchAll(/^\[(\w+) "(.*)"\]$/gm)].map((m) => [m[1], m[2]]),
   )
+}
+
+function summary(pgn) {
+  const h = headers(pgn)
   return {
     id: h.GameURL?.split('/').pop() || [h.Round, h.White, h.Black].join('|'),
     white: h.White,
@@ -231,3 +235,36 @@ function timedGame(pgn, previous, now) {
   }
 }
 module.exports.timedGame = timedGame
+
+// A live round can contain finished games and pairings with no moves yet.
+async function liveGames(text) {
+  const games = []
+  for await (const pgn of records([text])) {
+    const h = headers(pgn)
+    if (
+      h.Result !== '*' ||
+      !h.White ||
+      !h.Black ||
+      (h.Variant && !/^(standard|chess)$/i.test(h.Variant))
+    )
+      continue
+    const moves = pgn
+      .split('\n\n')[1]
+      .replace(/\{[^}]*\}/g, '')
+      .trim()
+    if (
+      !/\d+\.+\s*(?:[KQRBN]?[a-h1-8]?x?[a-h][1-8]|O-O)/.test(moves) ||
+      /(?:1-0|0-1|1\/2-1\/2)$/.test(moves)
+    )
+      continue
+    games.push({
+      ...summary(pgn),
+      wr: h.WhiteElo,
+      br: h.BlackElo,
+      opening: h.Opening,
+      number: h.Board,
+    })
+  }
+  return games
+}
+module.exports.liveGames = liveGames

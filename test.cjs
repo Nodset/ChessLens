@@ -216,3 +216,20 @@ test('pointed arrows reach adjacent squares and separate overlapping alternative
   const opposite = arrowGeometry('e2e3', (s) => center(s).map((n) => 800 - n))
   assert.match(opposite.transform, /rotate\(90\)/)
 })
+
+test('live browser excludes completed, unstarted and nonstandard games', async () => {
+  const { liveGames } = require('./core.cjs')
+  const sample = [
+    pgn.replace('[Result', '[Board "3"]\n[WhiteElo "2560"]\n[Result'),
+    pgn.replace('[Result "*"]', '[Result "1-0"]'),
+    pgn.replace(/1\. e4.*/, '{Waiting} *'),
+    pgn.replace('[Result', '[Variant "Chess960"]\n[Result'),
+    pgn.replace(/ \*$/, ' 1/2-1/2'),
+  ].join('\n\n\n')
+  const found = await liveGames(sample.replaceAll('\n', '\r\n'))
+  assert.deepEqual(
+    found.map((g) => [g.id, g.number, g.wr]),
+    [['eXHDCSxo', '3', '2560']],
+  )
+  assert.deepEqual(await liveGames(''), [])
+})
