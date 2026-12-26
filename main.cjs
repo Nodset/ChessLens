@@ -83,7 +83,9 @@ async function request(endpoint, signal) {
   if (Date.now() < cooldown) throw Error('Lichess rate limit. Wait one minute.')
   const response = await fetch('https://lichess.org/api/' + endpoint, {
     signal,
-    headers: { 'User-Agent': 'ChessLens/0.1 (github.com/Nodset/ChessLens)' },
+    headers: {
+      'User-Agent': 'NinthFile/' + app.getVersion() + ' (github.com/Nodset)',
+    },
   })
   if (response.status === 429) {
     cooldown = Date.now() + 61000
@@ -211,6 +213,19 @@ ipcMain.on('choose', async () => {
 })
 app.whenReady().then(() => {
   file = path.join(app.getPath('userData'), 'engine-path.txt')
+  // Import only the previous engine selection. Never overwrite a new choice.
+  const legacy = path.join(
+    app.getPath('appData'),
+    'chesslens',
+    'engine-path.txt',
+  )
+  if (!fs.existsSync(file) && fs.existsSync(legacy)) {
+    try {
+      fs.copyFileSync(legacy, file, fs.constants.COPYFILE_EXCL)
+    } catch (error) {
+      console.warn('Could not import the previous Stockfish path', error.code)
+    }
+  }
   win = new BrowserWindow({
     width: 1090,
     height: 850,

@@ -1,4 +1,4 @@
-// ChessLens pieces. All shapes are drawn in a 64-unit square, facing left.
+// NinthFile pieces. All shapes are drawn in a 64-unit square, facing left.
 const silhouettes = {
   pawn: 'M20 50 Q27 44 27 34 C13 25 23 12 32 12 C41 12 51 25 37 34 Q37 44 44 50Z',
   rook: 'M17 50 L21 43 V28 L14 23 V10 H22 V17 H28 V10 H36 V17 H42 V10 H50 V23 L43 28 V43 L47 50Z',

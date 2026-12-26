@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron')
-contextBridge.exposeInMainWorld('lens', {
+contextBridge.exposeInMainWorld('ninthFile', {
   ready: () => ipcRenderer.send('ready'),
   list: () => ipcRenderer.invoke('list'),
   snapshot: (id) => ipcRenderer.invoke('snapshot', id),

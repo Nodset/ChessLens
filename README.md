@@ -1,6 +1,8 @@
-# ChessLens
+# NinthFile
 
-**ChatGPT built ChessLens for me. It’s 100% vibe coded.**
+*See beyond the board.*
+
+**ChatGPT built NinthFile for me. It’s 100% vibe coded.**
 
 I wanted to watch Magnus play in the World Rapid & Blitz Championship and be able to glance at a board alongside the broadcast and see what Stockfish would play next.
 
@@ -8,21 +10,23 @@ That was the entire plan. A live board and a green arrow.
 
 I described what I wanted, tested each version on my Windows PC while watching the games, and kept coming back with “one more thing”. ChatGPT wrote all the code. Somewhere along the way, that one green arrow turned into two arrows, live clocks, an evaluation bar and a move tracker. 😅
 
-If you’ve ever wanted something like this too, that’s why I’m sharing it. I want everyone to be able to download ChessLens, enjoy it, change it and share their own versions for free. My one ask is that you don’t make money from the software or anything you build from its code. You can even uncheck **Follow Magnus Carlsen**, although I can’t imagine why you’d want to.
+If you’ve ever wanted something like this too, that’s why I’m sharing it. I want everyone to be able to download NinthFile, enjoy it, change it and share their own versions for free. My one ask is that you don’t make money from the software or anything you build from its code. You can even uncheck **Follow Magnus Carlsen**, although I can’t imagine why you’d want to.
 
-ChessLens is a read-only Windows viewer for [Lichess Broadcasts](https://lichess.org/broadcast). The moves come from the broadcast and the analysis runs on your own computer. You can't play moves through ChessLens.
+NinthFile is a read-only Windows viewer for [Lichess Broadcasts](https://lichess.org/broadcast). The moves come from the broadcast and the analysis runs on your own computer. You can't play moves through NinthFile.
 
 ## Get started
 
 1. Install [Node.js](https://nodejs.org/en/download) 24 or newer with npm.
 2. Download and extract [Stockfish](https://stockfishchess.org/download/) for your CPU.
-3. [Download ChessLens as a ZIP](https://github.com/Nodset/ChessLens/archive/refs/heads/main.zip) and extract it, or clone this repository.
-4. Double-click **ChessLens.cmd**. The first launch needs internet access to install dependencies and download Electron.
-5. Click **Select Stockfish** and choose the extracted Stockfish executable. ChessLens remembers the path for next time.
+3. Choose **Code → Download ZIP** on GitHub and extract the archive, or clone this repository.
+4. Double-click **NinthFile.cmd**. The first launch needs internet access to install dependencies and download Electron.
+5. Click **Select Stockfish** and choose the extracted Stockfish executable. NinthFile remembers the path for next time.
 
 Try **Offline sample** between rounds. Once the green arrow appears, you're ready. Press **B** to hide the controls.
 
 For a desktop icon, double-click **Create Desktop Shortcut.cmd** once after setup. Keep the project folder in place so the shortcut keeps working.
+
+Upgrading from ChessLens? Keep your existing folder and run **NinthFile.cmd** after updating. The old launcher still works, and NinthFile imports your saved Stockfish path on first launch.
 
 ## Watch
 
@@ -53,7 +57,7 @@ The latest move appears first. Collapse **Broadcast** for more space. Each row s
 
 * **●** marks the last live arrow before the move. **○** marks a later engine review, including moves played before you opened the game. An exact match earns **Best**. A dash means there isn't enough information yet.
 * Alternatives receive an estimate from **Excellent** through **Good**, **Inaccuracy**, **Mistake** and **Blunder**. A separate Stockfish process reviews positions newest first with one thread, 32 MiB of hash and a limit of depth 13 or 500 ms per position, whichever comes first. It can finish reviewing after play ends.
-* For a White evaluation of x pawns the review uses a 0–100 scale of 100 / (1 + exp(−0.4x)), with forced mates at either extreme. Loss for the moving side is graded at 2, 5, 10 and 20 points. This softens differences in already decisive positions. These are ChessLens estimates. Deeper analysis may disagree.
+* For a White evaluation of x pawns the review uses a 0–100 scale of 100 / (1 + exp(−0.4x)), with forced mates at either extreme. Loss for the moving side is graded at 2, 5, 10 and 20 points. This softens differences in already decisive positions. These are NinthFile estimates. Deeper analysis may disagree.
 * Switching games resets the review. The tracker is held in memory. No extra dependencies or online analysis service are required.
 
 ## Development
@@ -69,10 +73,10 @@ npm.cmd start
 
 ## Licence
 
-[ChessLens Free Sharing Licence 1.0](LICENSE) · Liseth Solutions
+[NinthFile Free Sharing Licence 1.0](LICENSE) · Liseth Solutions
 
-You can download ChessLens for free, watch games privately, change the code and share your own versions for free under the same terms. You can also show it in free, non-monetised streams and videos.
+You can download NinthFile for free, watch games privately, change the code and share your own versions for free under the same terms. You can also show it in free, non-monetised streams and videos.
 
-You need written permission from Liseth Solutions to make money from ChessLens or a derivative, or to use it in a monetised broadcast or recording. That includes ad-supported videos where you earn revenue, sponsored commentary and subscriber-only streams, even if you only use ChessLens for analysis behind the scenes.
+You need written permission from Liseth Solutions to make money from NinthFile or a derivative, or to use it in a monetised broadcast or recording. That includes ad-supported videos where you earn revenue, sponsored commentary and subscriber-only streams, even if you only use NinthFile for analysis behind the scenes.
 
-Watching a paid broadcast while using ChessLens privately is fine. See [Third-party notices](THIRD_PARTY_NOTICES.md) for dependency licences and external services. Earlier releases remain subject to the terms under which they were distributed.
+Watching a paid broadcast while using NinthFile privately is fine. See [Third-party notices](THIRD_PARTY_NOTICES.md) for dependency licences and external services. Earlier releases remain subject to the terms under which they were distributed.

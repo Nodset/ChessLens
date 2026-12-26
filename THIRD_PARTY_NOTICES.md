@@ -1,6 +1,6 @@
 # Third-party notices
 
-ChessLens 0.2.0 uses the following software and services. Each retains its own terms. The [ChessLens Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
+NinthFile 0.2.0 uses the following software and services. Each retains its own terms. The [NinthFile Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
 
 ## Installed npm packages
 
@@ -25,13 +25,13 @@ The Windows launcher uses npm to install the versions in [package-lock.json](pac
 
 ## Separate software and services
 
-- **[Stockfish](https://stockfishchess.org/about/)** is a [GPLv3](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt) chess engine. Users download it separately and select their local executable. ChessLens exchanges text commands and analysis with the engine through the Universal Chess Interface (UCI).
-- **[Lichess Broadcasts](https://lichess.org/broadcast)** supplies tournament information and live games through the [Lichess API](https://lichess.org/api). The [Lichess Terms of Service](https://lichess.org/terms-of-service) apply. ChessLens grants no rights to third-party broadcast content.
+- **[Stockfish](https://stockfishchess.org/about/)** is a [GPLv3](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt) chess engine. Users download it separately and select their local executable. NinthFile exchanges text commands and analysis with the engine through the Universal Chess Interface (UCI).
+- **[Lichess Broadcasts](https://lichess.org/broadcast)** supplies tournament information and live games through the [Lichess API](https://lichess.org/api). The [Lichess Terms of Service](https://lichess.org/terms-of-service) apply. NinthFile grants no rights to third-party broadcast content.
 - **[Node.js](https://github.com/nodejs/node/blob/main/LICENSE)** and **[npm](https://github.com/npm/cli/blob/latest/LICENSE)** are installed separately for setup and development.
 
 ## Redistributing a packaged app
 
-This inventory covers the source release. If you package ChessLens with Electron, include the runtime’s `LICENSE` and `LICENSES.chromium.html` notices and check the terms of all components you ship. If you also distribute Stockfish, follow its [distribution instructions](https://stockfishchess.org/about/), including providing access to the corresponding source for the exact binary.
+This inventory covers the source release. If you package NinthFile with Electron, include the runtime’s `LICENSE` and `LICENSES.chromium.html` notices and check the terms of all components you ship. If you also distribute Stockfish, follow its [distribution instructions](https://stockfishchess.org/about/), including providing access to the corresponding source for the exact binary.
 
 ## Licence texts from the installed packages
 

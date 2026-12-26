@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id)
-const api = window.lens
+const api = window.ninthFile
 let tours = [],
   board,
   flipped = false,
