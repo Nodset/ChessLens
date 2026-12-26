@@ -168,7 +168,9 @@ function analysis(data) {
     $('secondTip').setAttribute('d', second.path)
   }
   $('second').textContent = data?.second?.move || '—'
-  $('second').title = data?.second ? 'White eval ' + data.second.score : ''
+  $('second').title = data?.second
+    ? 'White eval ' + data.second.score + ' · Depth ' + data.second.depth
+    : ''
   $('move').textContent = data?.move || '—'
   $('eval').textContent = data?.score || '—'
   $('depth').textContent = data?.depth || '—'

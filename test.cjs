@@ -242,3 +242,38 @@ test('loading the live browser preserves the player panel renderer', () => {
   runInNewContext(readFileSync(require.resolve('./live.js'), 'utf8'), context)
   assert.equal(context.element, element)
 })
+
+test('green updates immediately while blue waits for a new confirmed alternative', () => {
+  let shown
+  const engine = Object.assign(Object.create(Engine.prototype), {
+    ready: true,
+    write() {},
+    send(data) {
+      shown = data
+    },
+  })
+  const report = (depth, rank, move, bound = '') =>
+    engine.line(
+      `info depth ${depth} multipv ${rank} score cp 25 ${bound} pv ${move}`,
+    )
+  engine.search({ key: 1, turn: 'w', command: 'position startpos' })
+  report(13, 1, 'e2e4')
+  report(13, 2, 'd2d4')
+  report(14, 1, 'g1f3')
+  assert.equal(shown.move, 'g1f3')
+  assert.equal(shown.depth, '14')
+  assert.equal(shown.second.move, 'd2d4')
+  assert.equal(shown.second.depth, '13')
+  report(14, 2, 'c2c4', 'upperbound')
+  assert.equal(shown.second.move, 'd2d4')
+  report(14, 2, 'c2c4')
+  assert.equal(shown.second.move, 'c2c4')
+  report(15, 1, 'c2c4')
+  assert.equal(shown.move, 'c2c4')
+  assert.equal(shown.second, undefined)
+  report(15, 2, 'e2e4')
+  engine.search({ key: 2, turn: 'b', command: 'position startpos moves c2c4' })
+  engine.line('bestmove c2c4')
+  report(1, 1, 'e7e5')
+  assert.equal(shown.second, undefined)
+})

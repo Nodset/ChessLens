@@ -178,6 +178,7 @@ class Engine {
         first.move !== move &&
         !/upperbound|lowerbound/.test(line)
       ) {
+        this.secondary = info
         this.send({ ...first, second: info })
       }
       return
@@ -186,7 +187,9 @@ class Engine {
       if (!/upperbound|lowerbound/.test(line)) this.current.result = info
     } else {
       this.primary = info
-      this.send(info)
+      // Publish PV1 immediately while PV2 catches up for this position.
+      if (this.secondary?.move === move) this.secondary = null
+      this.send(this.secondary ? { ...info, second: this.secondary } : info)
     }
   }
   // Acknowledge stop with bestmove before accepting another search's PV.
@@ -200,6 +203,7 @@ class Engine {
   start() {
     if (!this.ready || this.current || !this.pending || this.closed) return
     this.primary = null
+    this.secondary = null
     this.current = this.pending
     this.pending = null
     this.stopping = false

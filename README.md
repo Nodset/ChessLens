@@ -43,7 +43,7 @@ The badge beside each player describes their latest move. Changes are in pawns f
 
 ## Reading the arrows
 
-The solid green arrow is Stockfish's first choice. The thinner dotted blue arrow is the second choice for the same side at the same search depth. When the paths coincide the dotted arrow shifts slightly within its squares. The second arrow is hidden until the engine supplies an alternative. Hover over **Second** for its evaluation. Only the first choice counts as a live match in the tracker.
+The solid green arrow updates immediately with Stockfish's first choice. The dotted blue arrow keeps the most recent confirmed second choice for this position while Stockfish searches deeper. It clears when the position changes or that move becomes the first choice. When the paths coincide the dotted arrow shifts slightly within its squares. The second arrow is hidden until the engine supplies an alternative. Hover over **Second** for its evaluation and search depth. Only the first choice counts as a live match in the tracker.
 
 The live engine uses MultiPV 2. Searching two lines can reduce depth in a given time. Background move review still uses one line.
 
