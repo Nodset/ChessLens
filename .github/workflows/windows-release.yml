@@ -1,0 +1,91 @@
+name: Windows release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packaging/release.md']
+permissions:
+  contents: read
+concurrency: ninthfile-windows-release
+jobs:
+  build:
+    if: github.repository == 'Nodset/NinthFile' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nsis
+          npm ci --ignore-scripts
+          npm ci --prefix packaging --ignore-scripts
+          npm test
+          node packaging/build.mjs
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/NinthFile-Setup-*.exe
+            dist/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 7
+  verify:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - shell: pwsh
+        run: |
+          $installer = (Get-Item .\NinthFile-Setup-*.exe).FullName
+          $dest = "$env:LOCALAPPDATA\Programs\NinthFile"
+          $setup = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw 'Install failed' }
+          $app = Start-Process "$dest\NinthFile.exe" -PassThru
+          try {
+            for ($i = 0; $i -lt 45; $i++) {
+              Start-Sleep 1
+              $app.Refresh()
+              if ($app.HasExited) { throw 'Unexpected exit' }
+              if ($app.MainWindowTitle -eq 'NinthFile') { break }
+            }
+            if ($app.MainWindowTitle -ne 'NinthFile') { throw 'Missing viewer window' }
+          } finally {
+            if (!$app.HasExited) {
+              $app.CloseMainWindow()
+              if (!$app.WaitForExit(10000)) { $app.Kill() }
+            }
+          }
+          Start-Process "$dest\Uninstall.exe" -ArgumentList '/S' -Wait
+          if (Test-Path "$dest\NinthFile.exe") { throw 'Uninstall failed' }
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist
+      - name: Publish installer and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "v$version" "dist/NinthFile-Setup-$version-x64.exe" dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NinthFile $version for Windows" \
+            --notes-file packaging/release.md --latest

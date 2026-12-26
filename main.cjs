@@ -216,7 +216,7 @@ ipcMain.on('choose', async () => {
   if (!pick.canceled) openEngine(pick.filePaths[0])
 })
 app.whenReady().then(() => {
-  if (isWindows && process.argv.includes('--create-shortcut')) {
+  if (isWindows && !app.isPackaged && process.argv.includes('--create-shortcut')) {
     try {
       windows.createShortcut(shell, app.getPath('desktop'))
       app.quit()
@@ -249,7 +249,7 @@ app.whenReady().then(() => {
       appId: windows.appId,
       appIconPath: windows.icon,
       appIconIndex: 0,
-      relaunchCommand: '"' + process.execPath + '" "' + __dirname + '"',
+      relaunchCommand: app.isPackaged ? '"' + process.execPath + '"' : '"' + process.execPath + '" "' + __dirname + '"',
       relaunchDisplayName: 'NinthFile',
     })
   }

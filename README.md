@@ -16,7 +16,13 @@ If you’ve ever wanted something like this too, that’s why I’m sharing it. 
 
 NinthFile is a read-only Windows viewer for [Lichess Broadcasts](https://lichess.org/broadcast). The moves come from the broadcast and the analysis runs on your own computer. You can't play moves through NinthFile.
 
-## Get started
+## Install on Windows (x64)
+
+Open [GitHub Releases](https://github.com/Nodset/NinthFile/releases) and download the **NinthFile-Setup** executable. Close NinthFile and run setup. The installer is unsigned and includes the app runtime. Open NinthFile from the Start menu or the optional desktop shortcut.
+
+For analysis, [download Stockfish](https://stockfishchess.org/download/), extract it and use **Select Stockfish** to choose the executable. You can reuse your existing Stockfish installation.
+
+## Run from source
 
 1. Install [Node.js](https://nodejs.org/en/download) 24 or newer with npm.
 2. Download and extract [Stockfish](https://stockfishchess.org/download/) for your CPU.
@@ -63,6 +69,8 @@ The latest move appears first. Collapse **Broadcast** for more space. Each row s
 * Switching games resets the review. The tracker is held in memory. No extra dependencies or online analysis service are required.
 
 ## Development
+
+To build the x64 installer on Linux, install Node.js 24, NSIS, curl and unzip. Run `npm ci --ignore-scripts`, `npm ci --prefix packaging --ignore-scripts`, `npm test` and `node packaging/build.mjs` from the project root. The installer and SHA256SUMS.txt appear in `dist/`. The release workflow runs when `packaging/release.md` changes on main or when manually dispatched. It tests installation, launch and removal on Windows before publishing a new version.
 
 Run `npm.cmd test` for offline tests. The Electron main process handles the Lichess stream and UCI subprocess. The sandboxed renderer receives game summaries, the selected position and engine updates via the preload bridge. The board draws its own SVG pieces from `pieces.js`. [chess.js](https://github.com/jhlywa/chess.js) parses PGNs and generates move histories.
 
