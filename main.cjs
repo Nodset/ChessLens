@@ -23,6 +23,7 @@ let win,
   file,
   retry,
   revision = 0,
+  readNumber = 0,
   cooldown = 0
 const games = new Map()
 const emit = (data) => {
@@ -45,7 +46,7 @@ function openEngine(exe) {
   })
   engine.search(current?.finished ? null : current)
 }
-function show(id) {
+function show(id, arrival) {
   if (!games.has(id)) return
   selected = id
   try {
@@ -58,7 +59,12 @@ function show(id) {
     const previous = current
     current = { ...next, id, key: changed ? ++revision : revision }
     const { moves, start, command, ...display } = current
-    emit({ board: display, slides: newSlides(previous, current) })
+    const slides = newSlides(previous, current)
+    const timing = arrival && {
+      ...arrival,
+      moves: slides.length ? current.ply - previous.ply : 0,
+    }
+    emit({ board: display, slides, timing })
     tracker.update(current)
     if (changed) engine?.search(next.finished ? null : current)
   } catch {
@@ -78,12 +84,12 @@ function reset() {
   engine?.search(null)
   emit({ reset: true })
 }
-function add(pgn) {
+function add(pgn, arrival) {
   const info = summary(pgn)
   if (!info.white || !info.black) return
   games.set(info.id, timedGame(pgn, games.get(info.id), Date.now()))
   emit({ game: info })
-  if (selected === info.id) show(selected)
+  if (selected === info.id) show(selected, arrival)
 }
 async function request(endpoint, signal) {
   if (Date.now() < cooldown) throw Error('Lichess rate limit. Wait one minute.')
@@ -113,8 +119,10 @@ async function stream(id) {
   try {
     emit({ status: 'Connecting…' })
     const res = await request('stream/broadcast/round/' + id + '.pgn', signal)
+    let arrival
     async function* chunks() {
       for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {
+        arrival = { read: ++readNumber, at: Date.now() }
         arm()
         yield chunk
       }
@@ -123,7 +131,7 @@ async function stream(id) {
     let received = false
     for await (const pgn of records(chunks())) {
       if (signal.aborted) break
-      add(pgn)
+      add(pgn, received ? arrival : undefined)
       if (!received && games.size) {
         received = true
         emit({ status: 'Connected', connected: true })

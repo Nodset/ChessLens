@@ -958,7 +958,7 @@ piece.black svg .detail {
 }
 #prefs {
   width: min(465px, 92vw);
-  height: auto;
+  height: fit-content;
 }
 #prefs p {
   color: var(--muted);
@@ -979,4 +979,37 @@ piece.black svg .detail {
 }
 #prefs #updateStatus:empty {
   margin-top: 18px;
+}
+
+.player.active time.waiting {
+  background: #ffca66;
+  color: #301e07;
+}
+.confirmation:not([hidden]) {
+  display: block;
+  max-width: 14em;
+  margin: 1px auto 0;
+  font: 600 clamp(10px, 3.8cqw, 13px)/1.1 system-ui;
+  letter-spacing: normal;
+  white-space: normal;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .player time.waiting {
+    animation: pendingClock 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes pendingClock {
+  to {
+    box-shadow:
+      0 0 0 3px #ffca6655,
+      0 0 14px #ffca6633;
+  }
+}
+#feed summary {
+  cursor: pointer;
+  color: var(--mint);
+}
+#timing {
+  white-space: pre-line;
 }

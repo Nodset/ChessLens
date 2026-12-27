@@ -128,3 +128,34 @@ function queueSlides(queue, incoming, now, speed = 'normal') {
   })
 }
 if (typeof module !== 'undefined') module.exports.queueSlides = queueSlides
+
+// Count only continuations seen while watching this game. A read is one
+// decoded stream chunk and can contain several complete PGN records.
+function feedTiming(stats, previous, next, event, now, playing) {
+  if (!previous || previous.id !== next.id) return null
+  if (!event || !event.moves) return stats
+  const sameRead = stats?.read === event.read
+  const delay = Math.max(0, now - event.at)
+  return {
+    read: event.read,
+    updates: (stats?.updates || 0) + 1,
+    multi: (stats?.multi || 0) + Number(event.moves > 1),
+    largest: Math.max(stats?.largest || 0, event.moves),
+    grouped: (stats?.grouped || 0) + Number(sameRead),
+    overlap: (stats?.overlap || 0) + Number(playing),
+    delay,
+    peak: Math.max(stats?.peak || 0, delay),
+  }
+}
+if (typeof module !== 'undefined') module.exports.feedTiming = feedTiming
+
+function displayClock(board, color, connected, now) {
+  const { running, text } = clockState(board, color, connected, now)
+  const waiting = running && text === '00:00'
+  return {
+    running,
+    waiting,
+    text: waiting ? clockText(board.clocks[color]) : text,
+  }
+}
+if (typeof module !== 'undefined') module.exports.displayClock = displayClock

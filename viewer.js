@@ -31,22 +31,57 @@ function element(tag, cls, text = '') {
   el.textContent = text
   return el
 }
+let timing = null,
+  resultWait = null
+function showTiming() {
+  const s = timing
+  $('timing').textContent = s
+    ? [
+        s.multi +
+          ' of ' +
+          s.updates +
+          ' updates contained multiple moves. Largest update: ' +
+          s.largest +
+          '.',
+        s.grouped + ' followed another update in the same stream read.',
+        s.overlap + ' arrived during playback.',
+        'Local processing before playback: ' +
+          s.delay +
+          ' ms latest, ' +
+          s.peak +
+          ' ms peak.',
+      ].join('\n')
+    : 'No new moves recorded for this game.'
+  if (resultWait !== null) {
+    $('timing').textContent +=
+      '\nResult received ' +
+      resultWait +
+      ' s after the last position or clock update, with no further moves.'
+  }
+}
 let connected = false
 function tick() {
   const now = Date.now()
   for (const clock of document.querySelectorAll('.player time')) {
-    const { running, text } = clockState(
+    const { running, waiting, text } = displayClock(
       board,
       clock.parentElement.dataset.color,
       connected,
       now,
     )
-    if (clock.textContent !== text) clock.textContent = text
+    if (clock.firstChild.data !== text) clock.firstChild.data = text
+    clock.classList.toggle('waiting', waiting)
+    clock.lastChild.hidden = !waiting
     clock.classList.toggle('hours', text.length > 5)
-    clock.title = running
-      ? 'Estimated from the last broadcast clock reading'
-      : 'Last reported clock'
-    clock.classList.toggle('low', running && /^00:[0-2]\d$/.test(text))
+    clock.title = waiting
+      ? 'Estimate reached zero. Showing the last reported time until the broadcast updates.'
+      : running
+        ? 'Estimated from the last broadcast clock reading'
+        : 'Last reported clock'
+    clock.classList.toggle(
+      'low',
+      running && !waiting && /^00:[0-2]\d$/.test(text),
+    )
   }
 }
 setInterval(tick, 200)
@@ -100,6 +135,10 @@ function drawPlayers() {
     details.append(identity, badge)
     info.append(details, strip)
     const clock = element('time', '')
+    clock.append(
+      document.createTextNode(''),
+      element('span', 'confirmation', 'Last reported · Awaiting confirmation'),
+    )
     const team = element('div', 'team', label)
     const recent = element('div', 'recent')
     for (const r of moves.slice(-5).reverse()) {
@@ -361,6 +400,8 @@ api.listen((data) => {
     moveRows = []
     stopSlides()
     board = null
+    timing = resultWait = null
+    showTiming()
     analysis(null)
     draw()
   }
@@ -373,6 +414,28 @@ api.listen((data) => {
   if (data.board) {
     if (board?.id !== data.board.id) $('history').scrollTop = 0
     const changed = board?.key !== data.board.key
+    if (board?.id !== data.board.id || !data.board.finished) resultWait = null
+    else if (
+      !board.finished &&
+      data.timing &&
+      !data.timing.moves &&
+      board.fen === data.board.fen &&
+      data.board.result !== '*'
+    ) {
+      resultWait = Math.max(
+        0,
+        Math.round((data.timing.at - board.receivedAt) / 1000),
+      )
+    }
+    timing = feedTiming(
+      timing,
+      board,
+      data.board,
+      data.timing,
+      Date.now(),
+      slides.length > 0,
+    )
+    showTiming()
     board = data.board
     $('game').value = board.id
     if (changed) {

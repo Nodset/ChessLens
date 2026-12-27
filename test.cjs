@@ -441,3 +441,64 @@ test('installer download checks size and digest before launch', async (t) => {
   await assert.rejects(save('ab', 'short'), /verification/)
   await assert.rejects(save('abcd', 'oversized'), /Oversized/)
 })
+
+test('estimated zero waits for the result, preserving last reported time', () => {
+  const { displayClock } = require('./broadcast.js')
+  const board = {
+    ply: 105,
+    clocks: { w: '01:01', b: '00:56' },
+    turn: 'b',
+    receivedAt: 1000,
+  }
+  assert.equal(displayClock(board, 'b', true, 56000).text, '00:01')
+  assert.deepEqual(displayClock(board, 'b', true, 87000), {
+    running: true,
+    waiting: true,
+    text: '00:56',
+  })
+  assert.equal(displayClock(board, 'w', true, 87000).waiting, false)
+  assert.equal(displayClock(board, 'b', false, 87000).waiting, false)
+  assert.equal(
+    displayClock({ ...board, finished: true }, 'b', true, 87000).waiting,
+    false,
+  )
+  assert.equal(
+    displayClock({ ...board, receivedAt: 87000 }, 'b', true, 88000).text,
+    '00:55',
+  )
+})
+test('distinguish multi-move records, same-read updates and playback overlap', () => {
+  const { feedTiming } = require('./broadcast.js')
+  const board = { id: 'a' }
+  const event = { moves: 7, read: 3, at: 80 }
+  assert.equal(feedTiming(null, null, board, event, 90, false), null)
+  const first = feedTiming(null, board, board, event, 90, false)
+  const second = feedTiming(
+    first,
+    board,
+    board,
+    { ...event, moves: 1 },
+    93,
+    true,
+  )
+  const last = feedTiming(
+    second,
+    board,
+    board,
+    { moves: 1, read: 4, at: 95 },
+    96,
+    false,
+  )
+  assert.deepEqual(last, {
+    updates: 3,
+    multi: 1,
+    largest: 7,
+    grouped: 1,
+    overlap: 1,
+    peak: 13,
+    delay: 1,
+    read: 4,
+  })
+  assert.equal(feedTiming(last, board, board, { moves: 0 }, 120, false), last)
+  assert.equal(feedTiming(last, board, { id: 'b' }, event, 140, false), null)
+})
