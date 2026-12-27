@@ -572,7 +572,7 @@ test('report export respects cancellation, keeps PGN out of email and handles mi
   assert.match(await save({ sender }, true), /Email it manually/)
 })
 
-test('live search waits for idle typing, paces discovery, caches and cancels on close', async () => {
+test('live search filters immediately, pauses discovery while typing, caches and cancels on close', async () => {
   const { readFileSync } = require('node:fs')
   const { runInNewContext } = require('node:vm')
   const controls = {},
@@ -637,11 +637,12 @@ test('live search waits for idle typing, paces discovery, caches and cancels on 
   $('browse').onclick()
   await advance(0)
   await advance(1000)
-  input('z')
+  input('alice')
+  assert.match($('liveCount').textContent, /1 live game/)
   await advance(600)
   input('zz')
+  assert.match($('liveCount').textContent, /No matches/)
   await advance(749)
-  assert.match($('liveCount').textContent, /1 live game/)
   assert.deepEqual(requests, [
     ['list', 0],
     ['first', 1000],

@@ -1,12 +1,12 @@
 ## NinthFile for Windows x64
 
-Live games waits for a 750 ms pause in typing before filtering. Clearing the search shows all loaded games immediately.
+Live games now filters loaded results immediately as you type. Only the next background lookup waits for a 750 ms pause.
 
 To reduce rate limits, the browser spaces discovery requests at least one second apart and reuses round snapshots for up to a minute. Refresh requests fresh data. Your current game continues streaming while you browse.
 
 Already running 0.4.0 or later? Choose **Settings → Check for updates → Update now**.
 
-Download **NinthFile-Setup-0.4.3-x64.exe** below. Close any running copy and run the installer. It adds NinthFile to your Start menu and offers a desktop shortcut. No separate Node.js, npm or Git installation is needed.
+Download **NinthFile-Setup-0.4.4-x64.exe** below. Close any running copy and run the installer. It adds NinthFile to your Start menu and offers a desktop shortcut. No separate Node.js, npm or Git installation is needed.
 
 The installer has a GitHub build attestation but lacks a Windows publisher signature. Windows may show an unknown-publisher warning. Compare the installer’s SHA-256 with the attached SHA256SUMS.txt before running it.
 
@@ -19,4 +19,4 @@ For analysis, [download Stockfish](https://stockfishchess.org/download/), extrac
 
 Use **Offline sample** to test the engine. Live broadcasts require internet access. Uninstall through Windows Settings → Apps. Your engine and saved settings stay in place.
 
-[Free Sharing Licence](https://github.com/Nodset/NinthFile/blob/v0.4.3/LICENSE) · [Third-party notices](https://github.com/Nodset/NinthFile/blob/v0.4.3/THIRD_PARTY_NOTICES.md)
+[Free Sharing Licence](https://github.com/Nodset/NinthFile/blob/v0.4.4/LICENSE) · [Third-party notices](https://github.com/Nodset/NinthFile/blob/v0.4.4/THIRD_PARTY_NOTICES.md)

@@ -4,7 +4,6 @@
     results = $('liveResults'),
     search = $('searchLive')
   let generation = 0,
-    searchTimer,
     nextRead = 0,
     resume
   const cache = new Map()
@@ -71,7 +70,6 @@
   }
 
   async function browse(refresh = false) {
-    clearTimeout(searchTimer)
     if (refresh) cache.clear()
     for (const [id, entry] of cache) {
       if (entry.until <= performance.now()) cache.delete(id)
@@ -113,18 +111,9 @@
         .join(' · ')
     }
     search.oninput = () => {
-      clearTimeout(searchTimer)
-      const delay = search.value ? 750 : 0
-      if (!delay) {
-        words = ['']
-        filter()
-        return
-      }
-      nextRead = Math.max(nextRead, performance.now() + delay)
-      searchTimer = setTimeout(() => {
-        words = normalize(search.value).trim().split(/\s+/)
-        filter()
-      }, delay)
+      nextRead = Math.max(nextRead, performance.now() + 750)
+      words = normalize(search.value).trim().split(/\s+/)
+      filter()
     }
     filter()
     try {
@@ -195,7 +184,6 @@
   $('closeLive').onclick = () => dialog.close()
   dialog.onclose = () => {
     generation++
-    clearTimeout(searchTimer)
     resume?.()
     api.cancelSnapshot()
     results.replaceChildren()
