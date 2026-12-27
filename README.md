@@ -20,11 +20,13 @@ NinthFile is a read-only Windows viewer for [Lichess Broadcasts](https://lichess
 
 Open [GitHub Releases](https://github.com/Nodset/NinthFile/releases) and download the **NinthFile-Setup** executable. Close NinthFile and run setup. The installer is unsigned and includes the app runtime. Open NinthFile from the Start menu or the optional desktop shortcut.
 
+Starting with 0.4.0, NinthFile checks GitHub Releases at launch. Under **Settings**, you can disable automatic checks, check manually or read release notes. **Remind me later** hides the reminder for that version for 24 hours. **Update now** downloads the Windows installer, verifies its SHA-256 against a Sigstore attestation from this repository’s Windows release workflow on main, then closes and restarts the viewer. This verification is separate from Windows publisher signing. Source checkouts stay manual. Users on 0.3.1 or earlier need to install 0.4.0 manually once.
+
 For analysis, [download Stockfish](https://stockfishchess.org/download/), extract it and use **Select Stockfish** to choose the executable. You can reuse your existing Stockfish installation.
 
 ## Run from source
 
-1. Install [Node.js](https://nodejs.org/en/download) 24 or newer with npm.
+1. Install [Node.js](https://nodejs.org/en/download) 24.15+ (24.x) or 26+ with npm.
 2. Download and extract [Stockfish](https://stockfishchess.org/download/) for your CPU.
 3. Choose **Code → Download ZIP** on GitHub and extract the archive, or clone this repository.
 4. Double-click **NinthFile.cmd**. The first launch needs internet access to install dependencies and download Electron.
@@ -36,7 +38,7 @@ Double-click **Create Desktop Shortcut.cmd** after setup to create the Windows s
 
 ## Watch
 
-Moves slide into place in about 120 ms. When several arrive together, NinthFile plays up to the last five in order in about a quarter of a second. Clocks and Stockfish stay live. Arrows appear when the board catches up. Joining a game, flipping the board or receiving a correction shows the current position immediately. Turn off animation effects in Windows accessibility settings to skip the slides.
+**Settings** lets you choose Slow, Normal, Fast or Off. Normal slides take 260 ms with a 90 ms pause between moves. Slow gives each piece 400 ms and pauses for 140 ms. Bursts speed up to finish within 850 ms on Normal or 1.3 seconds on Slow. After a long gap only the latest five moves animate. Clocks and Stockfish stay live. Arrows appear when the board catches up. Joining a game, flipping the board or receiving a correction shows the current position immediately. Turn off animation effects in Windows accessibility settings to skip the slides.
 
 * Click **Live games** in the header to browse standard games already in progress across the latest 60 Lichess broadcasts. Search by player, tournament or opening. Click a pairing to watch it and turn off **Follow Magnus Carlsen**, or press **Esc** to keep watching your current board. The list is a snapshot. Use **Refresh** inside the browser to check again. Delayed broadcasts may show games that have already ended.
 * **Offline sample** shows a Ruy Lopez position for checking the engine between rounds. A green arrow and rising search depth indicate that it works. **Refresh** returns to broadcasts.
@@ -72,7 +74,7 @@ The latest move appears first. Collapse **Broadcast** for more space. Each row s
 
 ## Development
 
-To build the x64 installer on Linux, install Node.js 24, NSIS, curl and unzip. Run `npm ci --ignore-scripts`, `npm ci --prefix packaging --ignore-scripts`, `npm test` and `node packaging/build.mjs` from the project root. The installer and SHA256SUMS.txt appear in `dist/`. The release workflow runs when `packaging/release.md` changes on main or when manually dispatched. It tests installation, launch and removal on Windows before publishing a new version.
+To build the x64 installer on Linux, install Node.js 24, NSIS, curl and unzip. Run `npm ci --ignore-scripts`, `npm ci --prefix packaging --ignore-scripts`, `npm test` and `node packaging/build.mjs` from the project root. The installer and SHA256SUMS.txt appear in `dist/`. The release workflow runs when `packaging/release.md` changes on main or when manually dispatched. It tests installation, launch, upgrade, relaunch and removal on Windows before publishing a new version.
 
 Run `npm.cmd test` for offline tests. The Electron main process handles the Lichess stream and UCI subprocess. The sandboxed renderer receives game summaries, the selected position and engine updates via the preload bridge. The board draws its own SVG pieces from `pieces.js`. [chess.js](https://github.com/jhlywa/chess.js) parses PGNs and generates move histories.
 

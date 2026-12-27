@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="broadcast.js" defer></script>
     <script src="viewer.js" defer></script>
+    <script src="preferences.js" defer></script>
     <script src="live.js" defer></script>
   </head>
   <body>
@@ -25,6 +26,7 @@
         />Ninth<span>File</span>
       </h1>
       <div id="status" role="status">Finding broadcasts…</div>
+      <button id="preferences" aria-haspopup="dialog">Settings</button>
       <button id="browse" aria-haspopup="dialog">Live games</button>
       <button id="mode" aria-pressed="false" title="Toggle broadcast mode (B)">
         Broadcast mode
@@ -118,6 +120,36 @@
         </section>
       </aside>
     </main>
+    <dialog id="prefs" aria-labelledby="prefTitle">
+      <div class="row">
+        <h2 id="prefTitle">Settings</h2>
+        <button id="closePrefs" aria-label="Close settings">✕</button>
+      </div>
+      <label for="motion">Piece movement</label>
+      <select id="motion">
+        <option value="slow">Slow · 400 ms</option>
+        <option value="normal" selected>Normal · 260 ms</option>
+        <option value="fast">Fast · 150 ms</option>
+        <option value="off">Off</option>
+      </select>
+      <p id="motionNote"></p>
+      <hr />
+      <div class="row">
+        <h2 id="version">NinthFile</h2>
+        <button id="checkUpdate">Check for updates</button>
+      </div>
+      <label
+        ><input type="checkbox" id="autoCheck" checked /> Check for updates on
+        startup</label
+      >
+      <p id="updateStatus" role="status"></p>
+      <progress id="download" max="100" value="0" hidden></progress>
+      <div class="row">
+        <button id="notes">Release notes ↗</button>
+        <button hidden id="later">Remind me later</button>
+        <button hidden class="primary" id="install">Update now</button>
+      </div>
+    </dialog>
     <dialog id="live" aria-labelledby="liveTitle">
       <div class="row">
         <h2 id="liveTitle">Live games</h2>

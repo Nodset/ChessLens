@@ -2,6 +2,8 @@ Unicode true
 RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
+Var UpdateMode
 Name "NinthFile"
 OutFile "../dist/NinthFile-Setup-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\NinthFile"
@@ -29,9 +31,33 @@ VIAddVersionKey "LegalCopyright" "Liseth Solutions"
 !insertmacro MUI_LANGUAGE "English"
 
 Function .onInit
+  ; Only restart for an explicit in-app update. Wait for Electron to leave
+  ; the installed files before attempting to replace them.
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/NinthFileUpdatePID=" $1
+  ${IfNot} ${Errors}
+    StrCpy $UpdateMode "yes"
+    System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r1) p.r2'
+    ${If} $2 != 0
+      System::Call 'kernel32::WaitForSingleObject(p r2, i 30000) i.r3'
+      System::Call 'kernel32::CloseHandle(p r2)'
+      ${If} $3 != 0
+        MessageBox MB_ICONSTOP "Close NinthFile and try the update again."
+        Abort
+      ${EndIf}
+    ${EndIf}
+    Sleep 800
+  ${EndIf}
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "NinthFile requires 64-bit Windows."
     Abort
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} $UpdateMode == "yes"
+    Exec '"$INSTDIR\NinthFile.exe"'
   ${EndIf}
 FunctionEnd
 

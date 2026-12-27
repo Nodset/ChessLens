@@ -132,7 +132,7 @@ $('mode').onclick = () =>
   setMode(!document.body.classList.contains('broadcast'))
 document.addEventListener('keydown', (e) => {
   if (
-    $('live').open ||
+    document.querySelector('dialog[open]') ||
     e.ctrlKey ||
     e.altKey ||
     e.metaKey ||
@@ -187,8 +187,7 @@ function stopSlides() {
 }
 
 function animateSlides(now) {
-  while (slides.length && now >= slides[0].start + slides[0].duration)
-    slides.shift()
+  while (slides.length && now >= slides[0].end) slides.shift()
   if (!slides.length) {
     moving = null
     drawSquares(board?.fen, board?.last)
@@ -202,7 +201,7 @@ function animateSlides(now) {
     drawSquares(slide.fen, slide.paths[0])
     moving = slide.paths
   }
-  const t = Math.max(0, (now - slide.start) / slide.duration)
+  const t = Math.min(1, Math.max(0, (now - slide.start) / slide.duration))
   const progress = t * t * (3 - 2 * t)
   const at = (s) => {
     const [x, y] = center(s)
@@ -379,10 +378,15 @@ api.listen((data) => {
     if (changed) {
       moveRows = []
       suggestion = null
-      if (data.slides?.length && !document.hidden && !reducedMotion.matches) {
+      if (
+        data.slides?.length &&
+        !document.hidden &&
+        !reducedMotion.matches &&
+        $('motion').value !== 'off'
+      ) {
         const now = performance.now()
         cancelAnimationFrame(frame)
-        slides = queueSlides(slides, data.slides, now)
+        slides = queueSlides(slides, data.slides, now, $('motion').value)
         animateSlides(now)
       } else stopSlides()
     }

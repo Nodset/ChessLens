@@ -98,22 +98,32 @@ function arrowGeometry(move, center, primary) {
 }
 if (typeof module !== 'undefined') module.exports.arrowGeometry = arrowGeometry
 
-// Keep a short time budget for the whole burst. The active slide keeps
-// its current progress if another update arrives while it is moving.
-function queueSlides(queue, incoming, now) {
+// Shorten both the glide and the pause when a broadcast batches moves.
+function queueSlides(queue, incoming, now, speed = 'normal') {
+  const [glide, pause, budget] =
+    speed === 'slow'
+      ? [400, 140, 1300]
+      : speed === 'fast'
+        ? [150, 40, 480]
+        : [260, 90, 850]
   const steps = [...queue, ...incoming].slice(-5)
-  const duration = Math.min(120, 260 / steps.length)
+  const scale = Math.min(
+    1,
+    budget / (glide * steps.length + pause * (steps.length - 1)),
+  )
+  const duration = glide * scale
   let start = now
   return steps.map((step, i) => {
     if (i === 0 && step === queue[0]) {
-      const progress = Math.min(
-        1,
-        Math.max(0, (now - step.start) / step.duration),
+      const progress = Math.max(
+        0,
+        Math.min(1, (now - step.start) / step.duration),
       )
       start -= progress * duration
     }
-    const slide = { ...step, start, duration }
-    start += duration
+    const end = start + duration + (i === steps.length - 1 ? 0 : pause * scale)
+    const slide = { ...step, start, duration, end }
+    start = end
     return slide
   })
 }

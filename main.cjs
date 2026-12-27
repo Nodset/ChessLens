@@ -272,6 +272,7 @@ app.whenReady().then(() => {
     engine = null
     if (fs.existsSync(file)) openEngine(fs.readFileSync(file, 'utf8'))
   })
+  require('./updater.cjs').registerUpdates({ app, ipcMain, shell, win })
   win.loadFile('index.html')
 })
 app.on('window-all-closed', () => app.quit())

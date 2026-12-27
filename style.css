@@ -859,6 +859,7 @@ piece.black svg .detail {
   border-radius: 50%;
   background: var(--mint);
 }
+#prefs,
 #live {
   background: #10191e;
   color: #eef5f5;
@@ -873,6 +874,7 @@ piece.black svg .detail {
   display: flex;
   flex-direction: column;
 }
+#prefs::backdrop,
 #live::backdrop {
   background: #04090dc9;
   backdrop-filter: blur(5px);
@@ -949,4 +951,32 @@ piece.black svg .detail {
 .liveGame .action {
   grid-column: 3;
   grid-row: 1/3;
+}
+
+#preferences {
+  white-space: nowrap;
+}
+#prefs {
+  width: min(465px, 92vw);
+  height: auto;
+}
+#prefs p {
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 12px 0 16px;
+}
+#prefTitle {
+  color: var(--mint);
+  font-size: 21px;
+}
+#prefs hr {
+  margin: 20px 0;
+}
+#prefs progress {
+  width: 100%;
+  accent-color: var(--mint);
+  margin-bottom: 14px;
+}
+#prefs #updateStatus:empty {
+  margin-top: 18px;
 }

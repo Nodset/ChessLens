@@ -59,12 +59,24 @@ jobs:
               if ($app.MainWindowTitle -eq 'NinthFile') { break }
             }
             if ($app.MainWindowTitle -ne 'NinthFile') { throw 'Missing viewer window' }
+            $upgrade = Start-Process $installer -ArgumentList '/S',"/NinthFileUpdatePID=$($app.Id)" -PassThru
+            Start-Sleep 1
           } finally {
             if (!$app.HasExited) {
               $app.CloseMainWindow()
               if (!$app.WaitForExit(10000)) { $app.Kill() }
             }
           }
+          if (!$upgrade.WaitForExit(90000) -or $upgrade.ExitCode -ne 0) { throw 'Upgrade failed' }
+          for ($i = 0; $i -lt 45; $i++) {
+            Start-Sleep 1
+            $restarted = Get-Process -Name NinthFile -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'NinthFile' } | Select-Object -First 1
+            if ($restarted) { break }
+          }
+          if (!$restarted) { throw 'Missing relaunched viewer' }
+          $restarted.CloseMainWindow()
+          if (!$restarted.WaitForExit(10000)) { $restarted.Kill() }
+          Start-Sleep 1
           Start-Process "$dest\Uninstall.exe" -ArgumentList '/S' -Wait
           if (Test-Path "$dest\NinthFile.exe") { throw 'Uninstall failed' }
   publish:
@@ -72,6 +84,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,12 +94,30 @@ jobs:
         with:
           name: windows
           path: dist
-      - name: Publish installer and checksum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --omit=dev
+      - uses: actions/attest-build-provenance@v3
+        id: attest
+        with:
+          subject-path: dist/NinthFile-Setup-*.exe
+      - name: Verify signed build with the app's updater
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" dist/installer.sigstore.json
+          node <<'NODE'
+          const proof = require('./dist/installer.sigstore.json')
+          const hash = require('./updater.cjs').signedHash(proof, require('./package.json').version)
+          require('node:assert/strict').equal(hash, require('fs').readFileSync('dist/SHA256SUMS.txt','utf8').split(' ')[0])
+          NODE
+      - name: Publish installer, signature and checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./package.json').version")
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          gh release create "v$version" "dist/NinthFile-Setup-$version-x64.exe" dist/SHA256SUMS.txt \
+          gh release create "v$version" "dist/NinthFile-Setup-$version-x64.exe" dist/installer.sigstore.json dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NinthFile $version for Windows" \
             --notes-file packaging/release.md --latest

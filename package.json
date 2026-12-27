@@ -1,12 +1,24 @@
 {
   "name": "ninthfile",
   "productName": "NinthFile",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "main.cjs",
-  "engines": { "node": ">=22.12" },
-  "scripts": { "start": "electron .", "test": "node --test test.cjs" },
-  "dependencies": { "chess.js": "1.4.0" },
-  "devDependencies": { "electron": "45.8.2" }
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test.cjs"
+  },
+  "dependencies": {
+    "@sigstore/bundle": "5.0.1",
+    "@sigstore/protobuf-specs": "0.5.2",
+    "@sigstore/verify": "4.1.5",
+    "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
 }

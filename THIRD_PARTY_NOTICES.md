@@ -1,15 +1,19 @@
 # Third-party notices
 
-NinthFile 0.3.1 uses the following software and services. Each retains its own terms. The [NinthFile Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
+NinthFile 0.4.0 uses the following software and services. Each retains its own terms. The [NinthFile Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
 
 ## Installed npm packages
 
-The source launcher uses npm to install the versions in [package-lock.json](package-lock.json). **chess.js** reads game records and calculates move histories. **Electron** runs the desktop viewer. The other packages are indirect dependencies.
+The source launcher uses npm to install the versions in [package-lock.json](package-lock.json). **chess.js** reads game records and calculates move histories. **Electron** runs the desktop viewer. Sigstore libraries verify installer signatures. The bundled trusted_root.json comes from the public-good trust data in @sigstore/tuf 5.0.2 (Apache-2.0). The Apache licence below also applies to the Sigstore packages.
 
 | Package | Version | Licence |
 | --- | --- | --- |
 | [@electron-internal/extract-zip](https://www.npmjs.com/package/@electron-internal/extract-zip/v/1.0.11) | 1.0.11 | MIT |
 | [@electron/get](https://www.npmjs.com/package/@electron/get/v/5.1.1) | 5.1.1 | MIT |
+| [@sigstore/bundle](https://www.npmjs.com/package/@sigstore/bundle) | 5.0.1 | Apache-2.0 |
+| [@sigstore/core](https://www.npmjs.com/package/@sigstore/core) | 4.0.2 | Apache-2.0 |
+| [@sigstore/protobuf-specs](https://www.npmjs.com/package/@sigstore/protobuf-specs) | 0.5.2 | Apache-2.0 |
+| [@sigstore/verify](https://www.npmjs.com/package/@sigstore/verify) | 4.1.5 | Apache-2.0 |
 | [@types/node](https://www.npmjs.com/package/@types/node/v/24.19.5) | 24.19.5 | MIT |
 | [chess.js](https://www.npmjs.com/package/chess.js/v/1.4.0) | 1.4.0 | BSD-2-Clause |
 | [debug](https://www.npmjs.com/package/debug/v/4.4.3) | 4.4.3 | MIT |

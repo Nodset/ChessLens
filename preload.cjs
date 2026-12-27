@@ -1,5 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('ninthFile', {
+  updateInfo: () => ipcRenderer.invoke('update-info'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
+  releaseNotes: () => ipcRenderer.send('release-notes'),
+  installUpdate: (version) => ipcRenderer.invoke('install-update', version),
+  onProgress: (fn) => ipcRenderer.on('download-progress', (_, p) => fn(p)),
   ready: () => ipcRenderer.send('ready'),
   list: () => ipcRenderer.invoke('list'),
   snapshot: (id) => ipcRenderer.invoke('snapshot', id),

@@ -365,16 +365,79 @@ test('slides identify en passant, promotion and queenside castling', () => {
 test('burst timing preserves the moving piece and bounds playback latency', () => {
   const { queueSlides } = require('./broadcast.js')
   const single = queueSlides([], [{ id: 1 }], 0)
-  assert.equal(single[0].duration, 120)
-  const burst = queueSlides(single, [{ id: 2 }, { id: 3 }, { id: 4 }], 60)
-  assert.equal((60 - burst[0].start) / burst[0].duration, 0.5)
+  assert.equal(single[0].duration, 260)
+  const burst = queueSlides(single, [{ id: 2 }, { id: 3 }, { id: 4 }], 130)
+  assert.equal((130 - burst[0].start) / burst[0].duration, 0.5)
   assert.deepEqual(
     burst.map((s) => s.id),
     [1, 2, 3, 4],
   )
-  assert.ok(burst.at(-1).start + burst.at(-1).duration <= 320)
+  assert.ok(burst.at(-1).start + burst.at(-1).duration <= 980)
   assert.deepEqual(
-    queueSlides(burst, [{ id: 5 }, { id: 6 }], 75).map((s) => s.id),
+    queueSlides(burst, [{ id: 5 }, { id: 6 }], 155).map((s) => s.id),
     [2, 3, 4, 5, 6],
   )
+})
+
+test('move speeds leave distinct pauses and limit catch-up time', () => {
+  const { queueSlides } = require('./broadcast.js')
+  for (const [mode, ms, pause, limit] of [
+    ['slow', 400, 140, 1300],
+    ['normal', 260, 90, 850],
+    ['fast', 150, 40, 480],
+  ]) {
+    const moves = queueSlides([], [{}, {}], 0, mode)
+    assert.equal(moves[0].duration, ms)
+    assert.equal(moves[1].start, ms + pause)
+    assert.ok(
+      queueSlides(
+        [],
+        Array.from({ length: 8 }, () => ({})),
+        0,
+        mode,
+      ).at(-1).end <=
+        limit + 0.001,
+    )
+  }
+})
+test('updates require a newer stable version and signed installer assets', () => {
+  const { candidate, signedHash } = require('./updater.cjs')
+  const release = {
+    tag_name: 'v0.10.0',
+    assets: [
+      { name: 'NinthFile-Setup-0.10.0-x64.exe', size: 5 },
+      { name: 'installer.sigstore.json' },
+    ],
+  }
+  assert.equal(candidate(release, '0.9.0').version, '0.10.0')
+  for (const current of ['0.10.0', '1.0.0'])
+    assert.equal(candidate(release, current), null)
+  for (const change of [
+    { draft: true },
+    { prerelease: true },
+    { tag_name: 'v0.11.0-beta' },
+  ])
+    assert.equal(candidate({ ...release, ...change }, '0.4.0'), null)
+  assert.throws(() => candidate({ ...release, assets: [] }, '0.4.0'))
+  assert.throws(() => signedHash({}, '0.10.0'))
+})
+test('installer download checks size and digest before launch', async (t) => {
+  const { saveVerified } = require('./updater.cjs')
+  const fs = require('node:fs'),
+    path = require('node:path')
+  const dir = fs.mkdtempSync(
+    path.join(require('node:os').tmpdir(), 'ninth-update-'),
+  )
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const digest = require('node:crypto')
+    .createHash('sha256')
+    .update('abc')
+    .digest('hex')
+  const save = (text, name) =>
+    saveVerified(new Response(text), path.join(dir, name), digest, 3, () => {})
+  await save('abc', 'correct')
+  await assert.rejects(save('abc', 'correct'), /EEXIST/)
+  await assert.rejects(save('xyz', 'tampered'), /verification/)
+  await assert.rejects(save('ab', 'short'), /verification/)
+  await assert.rejects(save('abcd', 'oversized'), /Oversized/)
 })
