@@ -96,7 +96,7 @@ function drawPlayers() {
     const side = $(white !== flipped ? 'bottom' : 'top')
     const label = white ? 'White' : 'Black'
     const name = (white ? board?.white : board?.black) || '—'
-    const rating = (white ? board?.wr : board?.br) || ''
+    const rating = playerRating(white ? board?.wr : board?.br)
     side.classList.toggle(
       'active',
       !!board && !board.finished && board.turn === color,
@@ -106,8 +106,9 @@ function drawPlayers() {
     const disc = element('div', 'disc')
     disc.title = label
     const player = element('div', 'name', name)
-    player.title = label + ' · ' + name
-    identity.append(disc, player, element('small', 'rating', rating))
+    player.title = label + ' · ' + name + (rating ? ' · ' + rating : '')
+    identity.append(disc, player)
+    if (rating) identity.append(element('small', 'rating', rating))
     const strip = element('div', 'strip')
     const moves = recentMoves(moveRows, color)
     for (const row of moves) {
@@ -162,7 +163,7 @@ function drawPlayers() {
     const panel = element('div', 'lastMove')
     panel.append(played, badge.cloneNode(true))
 
-    side.setAttribute('aria-label', label + ' · ' + name)
+    side.setAttribute('aria-label', player.title)
     side.replaceChildren(team, info, clock, panel, recent)
   }
   tick()

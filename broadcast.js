@@ -159,3 +159,9 @@ function displayClock(board, color, connected, now) {
   }
 }
 if (typeof module !== 'undefined') module.exports.displayClock = displayClock
+
+function playerRating(value) {
+  const rating = String(value ?? '').trim()
+  return /^[1-9]\d{0,3}$/.test(rating) ? rating : ''
+}
+if (typeof module !== 'undefined') module.exports.playerRating = playerRating

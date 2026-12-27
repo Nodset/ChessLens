@@ -668,3 +668,16 @@ test('live search filters immediately, keeps discovery independent of typing, ca
   assert.equal(requests.length, 6)
   assert.equal(timers.size, 0)
 })
+
+test('player ratings match the live list and omit unavailable values', async () => {
+  const { playerRating } = require('./broadcast.js')
+  const { liveGames } = require('./core.cjs')
+  const rated = '[WhiteElo "2425"]\n[BlackElo "2334"]\n' + pgn
+  const [game] = await liveGames(rated)
+  const board = position(rated)
+  assert.equal(playerRating(board.wr), game.wr)
+  assert.equal(playerRating(board.br), game.br)
+  for (const missing of [undefined, '', '?', '-', '0']) {
+    assert.equal(playerRating(missing), '')
+  }
+})

@@ -340,6 +340,12 @@ main > section {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.player .rating {
+  flex: none;
+  font-weight: 500;
+  color: #b6cdd4;
+  font-variant-numeric: tabular-nums;
+}
 .disc {
   width: 13px;
   height: 13px;
@@ -472,9 +478,6 @@ main > section {
   }
 }
 @container (max-width:410px) {
-  .rating {
-    display: none;
-  }
   .grade {
     padding: 4px;
     gap: 4px;
@@ -693,8 +696,10 @@ h1 {
   .identity {
     order: 1;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 5px;
+    gap: 8px;
+  }
+  .player .rating {
+    font-size: clamp(13px, 5.4cqw, 21px);
   }
   .disc,
   .details .grade {
@@ -771,9 +776,6 @@ h1 {
     }
     .player time {
       font-size: min(14cqw, 42px);
-    }
-    .identity {
-      flex-wrap: nowrap;
     }
     .broadcast :is(#top, #bottom) {
       gap: 14px;
