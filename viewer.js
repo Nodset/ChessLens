@@ -153,9 +153,9 @@ function center(s) {
 function analysis(data) {
   suggestion = data
   renderBalance()
-  const primary = data && arrowGeometry(data.move, center)
+  const primary = !slides.length && data && arrowGeometry(data.move, center)
   const second =
-    data?.second && arrowGeometry(data.second.move, center, primary)
+    primary && data?.second && arrowGeometry(data.second.move, center, primary)
   $('arrow').setAttribute('visibility', primary ? 'visible' : 'hidden')
   $('alternative').setAttribute('visibility', second ? 'visible' : 'hidden')
   if (primary) {
@@ -175,10 +175,68 @@ function analysis(data) {
   $('eval').textContent = data?.score || '—'
   $('depth').textContent = data?.depth || '—'
 }
-function draw() {
-  const pieces = (
-    board?.fen.split(' ')[0] || 'rnbqkbnrpppppppp8888PPPPPPPPRNBQKBNR'
-  )
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let slides = []
+let frame
+let moving
+
+function stopSlides() {
+  cancelAnimationFrame(frame)
+  slides = []
+  moving = null
+}
+
+function animateSlides(now) {
+  while (slides.length && now >= slides[0].start + slides[0].duration)
+    slides.shift()
+  if (!slides.length) {
+    moving = null
+    drawSquares(board?.fen, board?.last)
+    analysis(suggestion)
+    return
+  }
+  const slide = slides[0]
+  if (moving !== slide.paths) {
+    // Draw the position before this move so captured pieces can fade and
+    // a promoting pawn only changes its shape on arrival.
+    drawSquares(slide.fen, slide.paths[0])
+    moving = slide.paths
+  }
+  const t = Math.max(0, (now - slide.start) / slide.duration)
+  const progress = t * t * (3 - 2 * t)
+  const at = (s) => {
+    const [x, y] = center(s)
+    return $('squares').children[
+      Math.floor(y / 100) * 8 + Math.floor(x / 100)
+    ].querySelector('svg')
+  }
+  const victim = at(slide.captured)
+  if (victim) victim.style.opacity = Math.min(1, 2 * (1 - t))
+  for (const path of slide.paths) {
+    const piece = at(path)
+    const [x, y] = center(path)
+    const [endX, endY] = center(path.slice(2))
+    // SVGs occupy 96% of their square. Percentages also work during resizing.
+    piece.style.zIndex = '1'
+    piece.style.transform =
+      'translate(' +
+      ((endX - x) * progress) / 0.96 +
+      '%, ' +
+      ((endY - y) * progress) / 0.96 +
+      '%)'
+  }
+  frame = requestAnimationFrame(() => animateSlides(performance.now()))
+}
+function catchUp() {
+  if (!slides.length) return
+  stopSlides()
+  draw()
+}
+document.addEventListener('visibilitychange', catchUp)
+reducedMotion.addEventListener('change', catchUp)
+
+function drawSquares(fen, last) {
+  const pieces = (fen?.split(' ')[0] || 'rnbqkbnrpppppppp8888PPPPPPPPRNBQKBNR')
     .replaceAll('/', '')
     .replace(/\d/g, (n) => '.'.repeat(+n))
   const names = {
@@ -203,11 +261,15 @@ function draw() {
       el.append(chessPiece(names[p.toLowerCase()]))
     }
     if (((i % 8) + Math.floor(i / 8)) % 2) el.classList.add('dark')
-    if (board?.last?.includes(s)) el.classList.add('last')
+    if (last?.includes(s)) el.classList.add('last')
     if (i % 8 === 0) el.dataset.rank = s[1]
     if (i >= 56) el.dataset.file = s[0]
     $('squares').append(el)
   }
+}
+
+function draw() {
+  if (!slides.length) drawSquares(board?.fen, board?.last)
   drawPlayers()
   $('opening').textContent = board
     ? [
@@ -298,6 +360,7 @@ api.listen((data) => {
     $('tracker').hidden = true
     connected = false
     moveRows = []
+    stopSlides()
     board = null
     analysis(null)
     draw()
@@ -310,12 +373,19 @@ api.listen((data) => {
   if (data.game) onGame(data.game)
   if (data.board) {
     if (board?.id !== data.board.id) $('history').scrollTop = 0
-    if (board?.key !== data.board.key) {
-      moveRows = []
-      suggestion = null
-    }
+    const changed = board?.key !== data.board.key
     board = data.board
     $('game').value = board.id
+    if (changed) {
+      moveRows = []
+      suggestion = null
+      if (data.slides?.length && !document.hidden && !reducedMotion.matches) {
+        const now = performance.now()
+        cancelAnimationFrame(frame)
+        slides = queueSlides(slides, data.slides, now)
+        animateSlides(now)
+      } else stopSlides()
+    }
     draw()
   }
   if (data.engine) {
@@ -443,6 +513,7 @@ document.querySelector('form').onsubmit = (e) => {
   watch(match[1], match[2])
 }
 $('flip').onclick = () => {
+  stopSlides()
   flipped = !flipped
   draw()
 }

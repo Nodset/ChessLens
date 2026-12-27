@@ -97,3 +97,24 @@ function arrowGeometry(move, center, primary) {
   return { x, y, dx, dy, transform, path, shaft: 'M0 0 H' + (base - 3) }
 }
 if (typeof module !== 'undefined') module.exports.arrowGeometry = arrowGeometry
+
+// Keep a short time budget for the whole burst. The active slide keeps
+// its current progress if another update arrives while it is moving.
+function queueSlides(queue, incoming, now) {
+  const steps = [...queue, ...incoming].slice(-5)
+  const duration = Math.min(120, 260 / steps.length)
+  let start = now
+  return steps.map((step, i) => {
+    if (i === 0 && step === queue[0]) {
+      const progress = Math.min(
+        1,
+        Math.max(0, (now - step.start) / step.duration),
+      )
+      start -= progress * duration
+    }
+    const slide = { ...step, start, duration }
+    start += duration
+    return slide
+  })
+}
+if (typeof module !== 'undefined') module.exports.queueSlides = queueSlides

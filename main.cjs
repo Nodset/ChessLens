@@ -8,6 +8,7 @@ const {
   summary,
   timedGame,
   liveGames,
+  newSlides,
 } = require('./core.cjs')
 
 const windows = require('./windows.cjs')
@@ -54,9 +55,10 @@ function show(id) {
       next.command !== current?.command ||
       id !== current?.id ||
       next.finished !== current?.finished
+    const previous = current
     current = { ...next, id, key: changed ? ++revision : revision }
     const { moves, start, command, ...display } = current
-    emit({ board: display })
+    emit({ board: display, slides: newSlides(previous, current) })
     tracker.update(current)
     if (changed) engine?.search(next.finished ? null : current)
   } catch {
@@ -216,7 +218,11 @@ ipcMain.on('choose', async () => {
   if (!pick.canceled) openEngine(pick.filePaths[0])
 })
 app.whenReady().then(() => {
-  if (isWindows && !app.isPackaged && process.argv.includes('--create-shortcut')) {
+  if (
+    isWindows &&
+    !app.isPackaged &&
+    process.argv.includes('--create-shortcut')
+  ) {
     try {
       windows.createShortcut(shell, app.getPath('desktop'))
       app.quit()
@@ -249,7 +255,9 @@ app.whenReady().then(() => {
       appId: windows.appId,
       appIconPath: windows.icon,
       appIconIndex: 0,
-      relaunchCommand: app.isPackaged ? '"' + process.execPath + '"' : '"' + process.execPath + '" "' + __dirname + '"',
+      relaunchCommand: app.isPackaged
+        ? '"' + process.execPath + '"'
+        : '"' + process.execPath + '" "' + __dirname + '"',
       relaunchDisplayName: 'NinthFile',
     })
   }

@@ -85,6 +85,7 @@ function position(pgn) {
     start,
     moves: history.map((m) => ({
       uci: m.lan,
+      enPassant: m.isEnPassant(),
       san: m.san,
       fen: m.before,
       color: m.color,
@@ -272,3 +273,28 @@ async function liveGames(text) {
   return games
 }
 module.exports.liveGames = liveGames
+
+// The broadcast sends complete games. Only animate a continuation of the
+// current line, never an initial load, game change, takeback or correction.
+function newSlides(previous, next) {
+  if (
+    !previous ||
+    previous.id !== next.id ||
+    previous.start !== next.start ||
+    previous.ply >= next.ply ||
+    previous.moves.some((m, i) => m.uci !== next.moves[i].uci)
+  )
+    return []
+  return next.moves.slice(Math.max(previous.ply, next.ply - 5)).map((m) => {
+    const paths = [m.uci.slice(0, 4)]
+    const rank = m.uci[1]
+    if (m.san.startsWith('O-O')) {
+      paths.push(
+        m.uci[2] === 'g' ? 'h' + rank + 'f' + rank : 'a' + rank + 'd' + rank,
+      )
+    }
+    const captured = m.enPassant ? m.uci[2] + rank : m.uci.slice(2, 4)
+    return { fen: m.fen, paths, captured }
+  })
+}
+module.exports.newSlides = newSlides

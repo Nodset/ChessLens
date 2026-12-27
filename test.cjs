@@ -315,3 +315,66 @@ test('Windows shortcut uses the app icon and only upgrades the same installation
   assert.throws(() => createShortcut(shell, desktop), /different/)
   assert.deepEqual(actions, ['create', 'update'])
 })
+
+test('live slides follow the main line only and skip old history on reconnect', () => {
+  const { newSlides } = require('./core.cjs')
+  const game = (moves) => ({
+    ...position('[Result "*"]\n\n' + moves + ' *'),
+    id: 'a',
+  })
+  const early = game('1. e4')
+  const later = game('1. e4 e5 2. Nf3 Nc6')
+  const steps = newSlides(early, later)
+  assert.deepEqual(
+    steps.map((s) => s.paths[0]),
+    ['e7e5', 'g1f3', 'b8c6'],
+  )
+  assert.equal(steps[0].fen, early.fen)
+  for (const prev of [null, later, { ...early, id: 'b' }, game('1. d4')]) {
+    assert.deepEqual(newSlides(prev, later), [])
+  }
+  assert.deepEqual(newSlides(later, early), [])
+  const catchup = newSlides(
+    early,
+    game('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O'),
+  )
+  assert.equal(catchup.length, 5)
+  assert.deepEqual(catchup.at(-1).paths, ['e1g1', 'h1f1'])
+})
+
+test('slides identify en passant, promotion and queenside castling', () => {
+  const { newSlides } = require('./core.cjs')
+  function last(moves, fen) {
+    const tags = fen ? '[SetUp "1"]\n[FEN "' + fen + '"]\n' : ''
+    const next = position(tags + '[Result "*"]\n\n' + moves + ' *')
+    return newSlides(
+      { ...next, ply: next.ply - 1, moves: next.moves.slice(0, -1) },
+      next,
+    )[0]
+  }
+  assert.equal(last('1. e4 a6 2. e5 d5 3. exd6').captured, 'd5')
+  assert.deepEqual(last('1. a8=Q+', '4k3/P7/8/8/8/8/8/4K3 w - - 0 1').paths, [
+    'a7a8',
+  ])
+  assert.deepEqual(last('1... O-O-O', 'r3k3/8/8/8/8/8/8/4K3 b q - 0 1').paths, [
+    'e8c8',
+    'a8d8',
+  ])
+})
+
+test('burst timing preserves the moving piece and bounds playback latency', () => {
+  const { queueSlides } = require('./broadcast.js')
+  const single = queueSlides([], [{ id: 1 }], 0)
+  assert.equal(single[0].duration, 120)
+  const burst = queueSlides(single, [{ id: 2 }, { id: 3 }, { id: 4 }], 60)
+  assert.equal((60 - burst[0].start) / burst[0].duration, 0.5)
+  assert.deepEqual(
+    burst.map((s) => s.id),
+    [1, 2, 3, 4],
+  )
+  assert.ok(burst.at(-1).start + burst.at(-1).duration <= 320)
+  assert.deepEqual(
+    queueSlides(burst, [{ id: 5 }, { id: 6 }], 75).map((s) => s.id),
+    [2, 3, 4, 5, 6],
+  )
+})

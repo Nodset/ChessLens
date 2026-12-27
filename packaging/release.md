@@ -1,6 +1,8 @@
 ## NinthFile for Windows x64
 
-Download **NinthFile-Setup-0.3.0-x64.exe** below. Close any running copy and run the installer. It adds NinthFile to your Start menu and offers a desktop shortcut. No separate Node.js, npm or Git installation is needed.
+Moves now slide into place in sequence. Fast exchanges speed up automatically, and the board skips older moves after a long interruption. Clocks and Stockfish keep running during playback. The viewer respects your system’s reduced motion setting.
+
+Download **NinthFile-Setup-0.3.1-x64.exe** below. Close any running copy and run the installer. It adds NinthFile to your Start menu and offers a desktop shortcut. No separate Node.js, npm or Git installation is needed.
 
 The installer is unsigned. Windows may show an unknown-publisher warning. Compare the installer’s SHA-256 with the attached SHA256SUMS.txt before running it.
 
@@ -13,4 +15,4 @@ For analysis, [download Stockfish](https://stockfishchess.org/download/), extrac
 
 Use **Offline sample** to test the engine. Live broadcasts require internet access. Uninstall through Windows Settings → Apps. Your engine and saved settings stay in place.
 
-[Free Sharing Licence](https://github.com/Nodset/NinthFile/blob/v0.3.0/LICENSE) · [Third-party notices](https://github.com/Nodset/NinthFile/blob/v0.3.0/THIRD_PARTY_NOTICES.md)
+[Free Sharing Licence](https://github.com/Nodset/NinthFile/blob/v0.3.1/LICENSE) · [Third-party notices](https://github.com/Nodset/NinthFile/blob/v0.3.1/THIRD_PARTY_NOTICES.md)

@@ -36,6 +36,8 @@ Double-click **Create Desktop Shortcut.cmd** after setup to create the Windows s
 
 ## Watch
 
+Moves slide into place in about 120 ms. When several arrive together, NinthFile plays up to the last five in order in about a quarter of a second. Clocks and Stockfish stay live. Arrows appear when the board catches up. Joining a game, flipping the board or receiving a correction shows the current position immediately. Turn off animation effects in Windows accessibility settings to skip the slides.
+
 * Click **Live games** in the header to browse standard games already in progress across the latest 60 Lichess broadcasts. Search by player, tournament or opening. Click a pairing to watch it and turn off **Follow Magnus Carlsen**, or press **Esc** to keep watching your current board. The list is a snapshot. Use **Refresh** inside the browser to check again. Delayed broadcasts may show games that have already ended.
 * **Offline sample** shows a Ruy Lopez position for checking the engine between rounds. A green arrow and rising search depth indicate that it works. **Refresh** returns to broadcasts.
 * The viewer prefers the 2026 World Rapid & Blitz Open top boards. Choose a broadcast and round, or paste a Lichess round or game link and click **Watch**. Example round ID for a completed game is `nY5Oc6z5`. A tournament overview link alone is insufficient.

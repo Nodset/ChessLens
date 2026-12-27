@@ -1,6 +1,6 @@
 # Third-party notices
 
-NinthFile 0.3.0 uses the following software and services. Each retains its own terms. The [NinthFile Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
+NinthFile 0.3.1 uses the following software and services. Each retains its own terms. The [NinthFile Free Sharing Licence](LICENSE) applies only to the material Liseth Solutions controls.
 
 ## Installed npm packages
 
