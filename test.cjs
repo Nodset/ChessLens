@@ -572,7 +572,7 @@ test('report export respects cancellation, keeps PGN out of email and handles mi
   assert.match(await save({ sender }, true), /Email it manually/)
 })
 
-test('live search filters immediately, pauses discovery while typing, caches and cancels on close', async () => {
+test('live search filters immediately, keeps discovery independent of typing, caches and cancels on close', async () => {
   const { readFileSync } = require('node:fs')
   const { runInNewContext } = require('node:vm')
   const controls = {},
@@ -642,14 +642,15 @@ test('live search filters immediately, pauses discovery while typing, caches and
   await advance(600)
   input('zz')
   assert.match($('liveCount').textContent, /No matches/)
-  await advance(749)
+  await advance(399)
+  input('zzz')
   assert.deepEqual(requests, [
     ['list', 0],
     ['first', 1000],
   ])
   await advance(1)
   assert.match($('liveCount').textContent, /No matches/)
-  assert.deepEqual(requests.at(-1), ['second', 2350])
+  assert.deepEqual(requests.at(-1), ['second', 2000])
   input('')
   assert.equal($('liveCount').textContent, '2 live games')
   $('live').onclose()
@@ -660,7 +661,7 @@ test('live search filters immediately, pauses discovery while typing, caches and
   $('reloadLive').onclick()
   await advance(1000)
   await advance(1000)
-  assert.deepEqual(requests.at(-1), ['first', 5350])
+  assert.deepEqual(requests.at(-1), ['first', 5000])
   input('abc')
   $('live').onclose()
   await advance(2000)

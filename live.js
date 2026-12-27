@@ -111,7 +111,6 @@
         .join(' · ')
     }
     search.oninput = () => {
-      nextRead = Math.max(nextRead, performance.now() + 750)
       words = normalize(search.value).trim().split(/\s+/)
       filter()
     }
