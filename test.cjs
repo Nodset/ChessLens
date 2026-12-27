@@ -571,3 +571,98 @@ test('report export respects cancellation, keeps PGN out of email and handles mi
   }
   assert.match(await save({ sender }, true), /Email it manually/)
 })
+
+test('live search waits for idle typing, paces discovery, caches and cancels on close', async () => {
+  const { readFileSync } = require('node:fs')
+  const { runInNewContext } = require('node:vm')
+  const controls = {},
+    requests = [],
+    timers = new Map()
+  let now = 0,
+    seq = 0
+  const element = () => ({
+    value: '',
+    showModal() {},
+    append() {},
+    replaceChildren() {},
+  })
+  const $ = (id) => (controls[id] ??= element())
+  const advance = async (ms) => {
+    now += ms
+    for (const [id, t] of timers)
+      if (t.at <= now) {
+        timers.delete(id)
+        t.fn()
+      }
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+  const api = {
+    list: async () => {
+      requests.push(['list', now])
+      return [
+        {
+          name: 'Open',
+          rounds: ['first', 'second'].map((id) => ({
+            id,
+            name: id,
+            ongoing: true,
+          })),
+        },
+      ]
+    },
+    snapshot: async (id) => {
+      requests.push([id, now])
+      return [{ white: 'Alice', black: 'Bob' }]
+    },
+    cancelSnapshot() {},
+  }
+  runInNewContext(readFileSync(require.resolve('./live.js'), 'utf8'), {
+    $,
+    api,
+    element,
+    document: { createElement: element },
+    performance: { now: () => now },
+    setTimeout(fn, ms) {
+      timers.set(++seq, { fn, at: now + ms })
+      return seq
+    },
+    clearTimeout(id) {
+      timers.delete(id)
+    },
+  })
+  const input = (value) => {
+    $('searchLive').value = value
+    $('searchLive').oninput()
+  }
+  $('browse').onclick()
+  await advance(0)
+  await advance(1000)
+  input('z')
+  await advance(600)
+  input('zz')
+  await advance(749)
+  assert.match($('liveCount').textContent, /1 live game/)
+  assert.deepEqual(requests, [
+    ['list', 0],
+    ['first', 1000],
+  ])
+  await advance(1)
+  assert.match($('liveCount').textContent, /No matches/)
+  assert.deepEqual(requests.at(-1), ['second', 2350])
+  input('')
+  assert.equal($('liveCount').textContent, '2 live games')
+  $('live').onclose()
+  $('browse').onclick()
+  await advance(1000)
+  assert.equal(requests.length, 4)
+  assert.equal($('liveCount').textContent, '2 live games')
+  $('reloadLive').onclick()
+  await advance(1000)
+  await advance(1000)
+  assert.deepEqual(requests.at(-1), ['first', 5350])
+  input('abc')
+  $('live').onclose()
+  await advance(2000)
+  assert.equal(requests.length, 6)
+  assert.equal(timers.size, 0)
+})

@@ -3,7 +3,31 @@
   const dialog = $('live'),
     results = $('liveResults'),
     search = $('searchLive')
-  let generation = 0
+  let generation = 0,
+    searchTimer,
+    nextRead = 0,
+    resume
+  const cache = new Map()
+
+  // This gate only affects discovery. Keep the active board stream independent.
+  async function ready(run) {
+    while (run === generation) {
+      const delay = nextRead - performance.now()
+      if (delay <= 0) {
+        nextRead = performance.now() + 1000
+        return true
+      }
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, delay)
+        resume = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+      resume = null
+    }
+    return false
+  }
   const normalize = (value) =>
     value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   function openGame(list, tour, round, id) {
@@ -46,7 +70,13 @@
     return row
   }
 
-  async function browse() {
+  async function browse(refresh = false) {
+    clearTimeout(searchTimer)
+    if (refresh) cache.clear()
+    for (const [id, entry] of cache) {
+      if (entry.until <= performance.now()) cache.delete(id)
+    }
+    let words = normalize(search.value).trim().split(/\s+/)
     const run = ++generation
     results.replaceChildren()
     $('reloadLive').disabled = true
@@ -54,7 +84,6 @@
     let progress = 'Finding live rounds…',
       failed = 0
     function filter() {
-      const words = normalize(search.value).trim().split(/\s+/)
       let count = 0
       for (const { section, rows } of groups) {
         let visible = 0
@@ -83,9 +112,23 @@
         .filter(Boolean)
         .join(' · ')
     }
-    search.oninput = filter
+    search.oninput = () => {
+      clearTimeout(searchTimer)
+      const delay = search.value ? 750 : 0
+      if (!delay) {
+        words = ['']
+        filter()
+        return
+      }
+      nextRead = Math.max(nextRead, performance.now() + delay)
+      searchTimer = setTimeout(() => {
+        words = normalize(search.value).trim().split(/\s+/)
+        filter()
+      }, delay)
+    }
     filter()
     try {
+      if (!(await ready(run)) || run !== generation) return
       const list = await api.list()
       if (run !== generation) return
       if (list.error) throw Error(list.error)
@@ -97,8 +140,21 @@
       for (const [i, { tour, round }] of queue.entries()) {
         progress = 'Checking round ' + (i + 1) + ' of ' + queue.length + '…'
         filter()
-        const snapshot = await api.snapshot(round.id)
-        if (run !== generation) return
+        const cached = cache.get(round.id)
+        let snapshot
+        if (cached && cached.until > performance.now()) {
+          snapshot = cached.games
+        } else {
+          if (!(await ready(run)) || run !== generation) return
+          snapshot = await api.snapshot(round.id)
+          if (run !== generation) return
+          if (Array.isArray(snapshot)) {
+            cache.set(round.id, {
+              games: snapshot,
+              until: performance.now() + 60000,
+            })
+          }
+        }
         if (snapshot.limited) throw Error(snapshot.error)
         if (snapshot.error) {
           failed++
@@ -135,10 +191,12 @@
     dialog.showModal()
     browse()
   }
-  $('reloadLive').onclick = browse
+  $('reloadLive').onclick = () => browse(true)
   $('closeLive').onclick = () => dialog.close()
   dialog.onclose = () => {
     generation++
+    clearTimeout(searchTimer)
+    resume?.()
     api.cancelSnapshot()
     results.replaceChildren()
     search.oninput = null
