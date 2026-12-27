@@ -502,3 +502,72 @@ test('distinguish multi-move records, same-read updates and playback overlap', (
   assert.equal(feedTiming(last, board, board, { moves: 0 }, 120, false), last)
   assert.equal(feedTiming(last, board, { id: 'b' }, event, 140, false), null)
 })
+
+const { createLog, registerReports } = require('./diagnostics.cjs')
+test('reports age out old events, respect size limits and reset on clear', () => {
+  const log = createLog(140)
+  log.add('update', { pgn: 'a'.repeat(60) }, 10)
+  log.add('update', { pgn: 'b'.repeat(60) }, 11)
+  log.add('update', { pgn: 'c'.repeat(150) }, 12)
+  const report = JSON.parse(log.snapshot('1', 13))
+  assert.equal(report.dropped, 2)
+  assert.equal(report.events.length, 1)
+  assert.equal(report.events[0].pgn, 'b'.repeat(60))
+  assert.equal(JSON.parse(log.snapshot('1', 1800012)).events.length, 0)
+  log.add('connecting')
+  log.clear()
+  assert.equal(JSON.parse(log.snapshot('1')).events.length, 0)
+})
+test('report export respects cancellation, keeps PGN out of email and handles missing mail apps', async (t) => {
+  const fs = require('node:fs'),
+    path = require('node:path')
+  const dir = fs.mkdtempSync(
+    path.join(require('node:os').tmpdir(), 'ninth-log-'),
+  )
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const filePath = path.join(dir, 'report.json')
+  const log = createLog()
+  log.add('update', { pgn, readAt: 123 })
+  let save,
+    mail,
+    folder,
+    canceled = true
+  const sender = {}
+  const shell = {
+    openExternal: async (url) => {
+      mail = url
+    },
+    showItemInFolder: (file) => {
+      folder = file
+    },
+  }
+  registerReports({
+    app: { getPath: () => dir, getVersion: () => '0.4.2' },
+    ipcMain: { handle: (_, fn) => (save = fn) },
+    shell,
+    win: { webContents: sender },
+    dialog: { showSaveDialog: async () => ({ filePath, canceled }) },
+    log,
+  })
+  await save({ sender }, true)
+  assert.equal(fs.existsSync(filePath), false)
+  canceled = false
+  await save({ sender }, false)
+  assert.equal(JSON.parse(fs.readFileSync(filePath)).events[0].pgn, pgn)
+  assert.equal(mail, undefined)
+  assert.equal(folder, undefined)
+  await save({ sender }, true)
+  assert.equal(folder, filePath)
+  const url = new URL(mail)
+  assert.equal(url.protocol, 'mailto:')
+  assert.equal(url.pathname, 'contact@lisethsolutions.com')
+  assert.match(url.searchParams.get('subject'), /0\.4\.2/)
+  assert.doesNotMatch(
+    decodeURIComponent(mail),
+    /Carlsen|report\.json|lichess.org/,
+  )
+  shell.openExternal = async () => {
+    throw Error('No handler')
+  }
+  assert.match(await save({ sender }, true), /Email it manually/)
+})

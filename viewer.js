@@ -59,6 +59,7 @@ function showTiming() {
       ' s after the last position or clock update, with no further moves.'
   }
 }
+let displayedUpdate, lastZero
 let connected = false
 function tick() {
   const now = Date.now()
@@ -70,6 +71,10 @@ function tick() {
       now,
     )
     if (clock.firstChild.data !== text) clock.firstChild.data = text
+    if (waiting && displayedUpdate && lastZero !== displayedUpdate) {
+      api.displayTiming(displayedUpdate, 0, true)
+      lastZero = displayedUpdate
+    }
     clock.classList.toggle('waiting', waiting)
     clock.lastChild.hidden = !waiting
     clock.classList.toggle('hours', text.length > 5)
@@ -436,6 +441,8 @@ api.listen((data) => {
       slides.length > 0,
     )
     showTiming()
+    displayedUpdate = data.update
+    api.displayTiming(displayedUpdate, slides.length, false)
     board = data.board
     $('game').value = board.id
     if (changed) {

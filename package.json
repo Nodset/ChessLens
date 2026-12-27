@@ -1,7 +1,7 @@
 {
   "name": "ninthfile",
   "productName": "NinthFile",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "main.cjs",

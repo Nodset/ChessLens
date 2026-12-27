@@ -10,6 +10,20 @@
   let info,
     version,
     busy = false
+  const report = $('reportIssue'),
+    save = $('saveLog')
+  async function exportLog(email) {
+    report.disabled = save.disabled = true
+    try {
+      $('reportStatus').textContent = (await api.saveReport(email)) || ''
+    } catch {
+      $('reportStatus').textContent = 'Cannot export the log. Please try again.'
+    } finally {
+      report.disabled = save.disabled = false
+    }
+  }
+  report.onclick = () => exportLog(true)
+  save.onclick = () => exportLog(false)
   const saved = localStorage.getItem('motion')
   if (['fast', 'normal', 'slow', 'off'].includes(saved)) motion.value = saved
   function describe() {

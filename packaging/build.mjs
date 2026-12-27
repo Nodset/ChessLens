@@ -24,7 +24,7 @@ execFileSync('unzip', ['-q', zip, '-d', stage])
 fs.unlinkSync(stage + '/resources/default_app.asar')
 fs.mkdirSync(app)
 for (const file of ['assets','index.html','style.css','pieces.js','broadcast.js','viewer.js','live.js',
-  'package.json','preload.cjs','main.cjs','core.cjs','tracker.cjs','windows.cjs','preferences.js','updater.cjs','trusted_root.json','node_modules/@sigstore',
+  'package.json','preload.cjs','main.cjs','core.cjs','tracker.cjs','diagnostics.cjs','windows.cjs','preferences.js','updater.cjs','trusted_root.json','node_modules/@sigstore',
   'node_modules/chess.js/package.json','node_modules/chess.js/LICENSE','node_modules/chess.js/dist/cjs/chess.js']) {
   fs.cpSync(file, app + '/' + file, {recursive:true})
 }

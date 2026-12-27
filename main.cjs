@@ -11,6 +11,10 @@ const {
   newSlides,
 } = require('./core.cjs')
 
+const { createLog, registerReports } = require('./diagnostics.cjs')
+const log = createLog()
+let updateNumber = 0,
+  firstUpdate = 1
 const windows = require('./windows.cjs')
 const isWindows = process.platform === 'win32'
 if (isWindows) app.setAppUserModelId(windows.appId)
@@ -42,15 +46,28 @@ function openEngine(exe) {
         fs.writeFileSync(file, exe)
       } catch {}
     }
+    if (engine.error) log.add('engine-error')
     emit({ engine })
   })
   engine.search(current?.finished ? null : current)
 }
 function show(id, arrival) {
   if (!games.has(id)) return
+  if (selected && selected !== id) {
+    log.clear()
+    firstUpdate = updateNumber + 1
+  }
   selected = id
+  const update = ++updateNumber
+  const { pgn, receivedAt } = games.get(id)
+  log.add(arrival ? 'update' : 'selection', {
+    update,
+    read: arrival?.read,
+    readAt: arrival?.at,
+    receivedAt,
+    pgn,
+  })
   try {
-    const { pgn, receivedAt } = games.get(id)
     const next = { ...position(pgn), receivedAt }
     const changed =
       next.command !== current?.command ||
@@ -64,10 +81,18 @@ function show(id, arrival) {
       ...arrival,
       moves: slides.length ? current.ply - previous.ply : 0,
     }
-    emit({ board: display, slides, timing })
+    log.add('position', {
+      update,
+      ply: current.ply,
+      moves: timing?.moves,
+      clocks: current.clocks,
+      result: current.result,
+    })
+    emit({ board: display, slides, timing, update })
     tracker.update(current)
     if (changed) engine?.search(next.finished ? null : current)
   } catch {
+    log.add('invalid-position', { update })
     tracker.clear()
     current = null
     engine?.search(null)
@@ -75,6 +100,8 @@ function show(id, arrival) {
   }
 }
 function reset() {
+  firstUpdate = updateNumber + 1
+  log.clear()
   clearTimeout(retry)
   connection?.abort()
   connection = null
@@ -99,6 +126,14 @@ async function request(endpoint, signal) {
       'User-Agent': 'NinthFile/' + app.getVersion() + ' (github.com/Nodset)',
     },
   })
+  log.add('http', {
+    request: endpoint.startsWith('stream/')
+      ? 'stream'
+      : endpoint.includes('?')
+        ? 'list'
+        : 'round',
+    status: response.status,
+  })
   if (response.status === 429) {
     cooldown = Date.now() + 61000
     throw Error('Lichess rate limit. Wait one minute.')
@@ -117,6 +152,7 @@ async function stream(id) {
   arm()
   let message = 'Stream ended'
   try {
+    log.add('connecting')
     emit({ status: 'Connecting…' })
     const res = await request('stream/broadcast/round/' + id + '.pgn', signal)
     let arrival
@@ -131,7 +167,7 @@ async function stream(id) {
     let received = false
     for await (const pgn of records(chunks())) {
       if (signal.aborted) break
-      add(pgn, received ? arrival : undefined)
+      add(pgn, arrival)
       if (!received && games.size) {
         received = true
         emit({ status: 'Connected', connected: true })
@@ -154,6 +190,7 @@ async function stream(id) {
   }
   const wait = Math.max(cooldown - Date.now(), 10000)
   emit({ status: message + ' · retry in ' + Math.ceil(wait / 1000) + 's' })
+  log.add('retry', { wait, timeout: signal.aborted })
   retry = setTimeout(() => stream(id), wait)
 }
 async function listTours() {
@@ -279,6 +316,19 @@ app.whenReady().then(() => {
     engine?.close()
     engine = null
     if (fs.existsSync(file)) openEngine(fs.readFileSync(file, 'utf8'))
+  })
+  registerReports({ app, ipcMain, shell, win, dialog, log })
+  ipcMain.on('display-timing', (event, update, queued, waiting) => {
+    if (
+      event.sender !== win.webContents ||
+      !Number.isSafeInteger(update) ||
+      update < firstUpdate ||
+      update > updateNumber ||
+      !current
+    )
+      return
+    if (waiting === true) log.add('estimated-zero', { update })
+    else if (Number.isSafeInteger(queued)) log.add('viewer', { update, queued })
   })
   require('./updater.cjs').registerUpdates({ app, ipcMain, shell, win })
   win.loadFile('index.html')
